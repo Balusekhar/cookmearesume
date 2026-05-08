@@ -27,6 +27,7 @@ export function MenuToggleIcon({ open, className, duration = 300 }: MenuToggleIc
         y1="6"
         x2="20"
         y2="6"
+        initial={false}
         animate={{
           y1: open ? 12 : 6,
           y2: open ? 12 : 6,
@@ -39,6 +40,7 @@ export function MenuToggleIcon({ open, className, duration = 300 }: MenuToggleIc
         y1="12"
         x2="20"
         y2="12"
+        initial={false}
         animate={{
           opacity: open ? 0 : 1,
           x1: open ? 12 : 4,
@@ -51,6 +53,7 @@ export function MenuToggleIcon({ open, className, duration = 300 }: MenuToggleIc
         y1="18"
         x2="20"
         y2="18"
+        initial={false}
         animate={{
           y1: open ? 12 : 18,
           y2: open ? 12 : 18,
