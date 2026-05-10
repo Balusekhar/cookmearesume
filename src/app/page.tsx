@@ -5,7 +5,7 @@ export function Landing() {
   return (
     <div className="flex min-h-screen w-full flex-col bg-background">
       <Header />
-      <main className="grow">
+      <main className="relative flex max-w-screen flex-1 flex-col overflow-x-hidden pt-(--navbar-height)">
         <HeroSection />
       </main>
     </div>

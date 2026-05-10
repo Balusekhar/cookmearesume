@@ -1,27 +1,32 @@
 "use client"
 
 import * as React from "react"
-import { Button, type ButtonProps } from "@/components/ui/button"
-import { ArrowRightIcon } from "lucide-react"
 import { authClient } from "@/lib/auth-client"
+import { cn } from "@/lib/utils"
 
-interface GetStartedButtonProps extends ButtonProps {
-  showArrow?: boolean
-}
-
-export function GetStartedButton({ showArrow, children, className, onClick, ...props }: GetStartedButtonProps) {
+export function GetStartedButton({  children, className, onClick, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement>) {
   const handleSignIn = async (e: React.MouseEvent<HTMLButtonElement>) => {
+    console.log("handleSignIn");
     if (onClick) onClick(e);
     await authClient.signIn.social({
       provider: "google",
-      callbackURL: `${process.env.NEXT_PUBLIC_BASE_URL}/`,
+      callbackURL: `${process.env.NEXT_PUBLIC_BASE_URL}/dashboard`,
     });
   };
 
   return (
-    <Button className={className} onClick={handleSignIn} {...props}>
-      {children || "Get Started"}
-      {showArrow && <ArrowRightIcon className="ml-2 size-4" />}
-    </Button>
+    <button 
+      onClick={handleSignIn} 
+      className={cn(
+        "inline-flex h-10 items-center justify-center gap-2 whitespace-nowrap px-4 text-sm font-medium",
+        "border border-primary-dark bg-primary text-white",
+        "shadow-[inset_0px_-2px_0px_rgba(255,255,255,0.25),inset_0px_2px_0px_rgba(255,255,255,0.25)]",
+        "transition-all hover:brightness-110 lg:px-6",
+        className
+      )} 
+      {...props}
+    >
+      {children || "Start Cooking"}
+    </button>
   )
 }

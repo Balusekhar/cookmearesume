@@ -2,22 +2,24 @@
 
 import React from "react";
 import { createPortal } from "react-dom";
+import { ArrowRight, Download } from "lucide-react";
 
-import { Button, buttonVariants } from "@/components/ui/button";
-import { GetStartedButton } from "@/components/getStartedButton";
 import { MenuToggleIcon } from "@/components/ui/menu-toggle-icon";
-import { useScroll } from "@/components/ui/use-scroll";
 import { cn } from "@/lib/utils";
+import { GetStartedButton } from "../getStartedButton";
+
+const NAV_LINKS = [
+  { label: "Features", href: "#features" },
+  { label: "Workflow", href: "#workflow" },
+  { label: "Pricing", href: "#pricing" },
+  { label: "Compare", href: "/compare" },
+  { label: "Agents", href: "/agents" },
+  { label: "Docs", href: "/docs" },
+  { label: "Login", href: "/login" },
+];
 
 export function Header() {
   const [open, setOpen] = React.useState(false);
-  const scrolled = useScroll(10);
-
-  const links = [
-    { label: "Features", href: "#" },
-    { label: "Pricing", href: "#" },
-    { label: "About", href: "#" },
-  ];
 
   React.useEffect(() => {
     document.body.style.overflow = open ? "hidden" : "";
@@ -27,84 +29,73 @@ export function Header() {
   }, [open]);
 
   return (
-    <header
-      className={cn(
-        "sticky top-0 z-50 w-full border-b border-transparent bg-background",
-        {
-          "border-border bg-background/95 backdrop-blur-lg supports-backdrop-filter:bg-background/50":
-            scrolled,
-        },
-      )}>
-      <nav className="mx-auto flex h-14 w-full max-w-5xl items-center justify-between px-4">
-        <div className="text-lg font-serif tracking-tight">HappyResumes</div>
-        <div className="hidden items-center gap-2 md:flex">
-          {links.map((link) => (
-            <a
-              key={link.label}
-              className={buttonVariants({ variant: "ghost" })}
-              href={link.href}>
-              {link.label}
+    <header className="fixed inset-x-0 top-0 z-50 border-b border-black/10 bg-white">
+      <div className="container">
+        <div className="grid h-(--navbar-height) w-full grid-cols-[1fr_auto] items-center lg:grid-cols-[1fr_auto_1fr]">
+          <div className="flex items-center justify-self-start">
+            <a href="/" className="font-normal text-xl tracking-tight text-foreground">
+              CookMyJob
             </a>
-          ))}
-          <GetStartedButton />
+          </div>
+
+          <nav className="hidden lg:flex lg:justify-self-center">
+            <ul className="flex flex-row items-center gap-10">
+              {NAV_LINKS.map((link) => (
+                <li key={link.label}>
+                  <a
+                    className="text-sm font-light text-muted transition-colors hover:text-primary"
+                    href={link.href}>
+                    {link.label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+
+          <div className="flex items-center gap-3 justify-self-end lg:gap-0">
+            <GetStartedButton />
+            <button
+              type="button"
+              onClick={() => setOpen(!open)}
+              aria-expanded={open}
+              aria-controls="mobile-menu"
+              aria-label="Toggle menu"
+              className={cn(
+                "relative z-50 inline-flex h-10 cursor-pointer items-center justify-center px-4 lg:hidden",
+                "border border-primary-dark bg-primary text-white",
+                "shadow-[inset_0px_-2px_0px_rgba(255,255,255,0.25),inset_0px_2px_0px_rgba(255,255,255,0.25)]",
+                "transition-all hover:brightness-110",
+              )}>
+              <MenuToggleIcon open={open} className="size-5" duration={300} />
+            </button>
+          </div>
         </div>
-        <Button
-          size="icon"
-          variant="outline"
-          onClick={() => setOpen(!open)}
-          className="md:hidden"
-          aria-expanded={open}
-          aria-controls="mobile-menu"
-          aria-label="Toggle menu">
-          <MenuToggleIcon open={open} className="size-5" duration={300} />
-        </Button>
-      </nav>
-      <MobileMenu open={open} className="flex flex-col justify-between gap-2">
-        <div className="grid gap-y-2">
-          {links.map((link) => (
-            <a
-              key={link.label}
-              className={buttonVariants({
-                variant: "ghost",
-                className: "justify-start",
-              })}
-              href={link.href}>
-              {link.label}
-            </a>
-          ))}
-        </div>
-        <div className="flex flex-col gap-2">
-          <GetStartedButton className="w-full" />
-        </div>
-      </MobileMenu>
+      </div>
+
+      <MobileMenu open={open} onClose={() => setOpen(false)} />
     </header>
   );
 }
 
-type MobileMenuProps = React.ComponentProps<"div"> & {
-  open: boolean;
-};
-
-function MobileMenu({ open, children, className, ...props }: MobileMenuProps) {
+function MobileMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
   if (!open || typeof window === "undefined") return null;
 
   return createPortal(
     <div
       id="mobile-menu"
-      className={cn(
-        "bg-background/95 backdrop-blur-lg supports-backdrop-filter:bg-background/50",
-        "fixed inset-x-0 top-14 bottom-0 z-40 flex flex-col overflow-hidden border-y md:hidden",
-      )}>
-      <div
-        data-slot={open ? "open" : "closed"}
-        className={cn(
-          "data-[slot=open]:animate-in data-[slot=open]:zoom-in-97 ease-out",
-          "size-full p-4",
-          className,
-        )}
-        {...props}>
-        {children}
-      </div>
+      className="fixed inset-x-0 top-(--navbar-height) bottom-0 z-40 flex flex-col overflow-y-auto bg-white lg:hidden">
+      <ul className="flex flex-col p-6">
+        {NAV_LINKS.map((link) => (
+          <li key={link.label}>
+            <a
+              href={link.href}
+              onClick={onClose}
+              className="block border-b border-black/10 py-4 text-base font-light text-muted transition-colors hover:text-primary">
+              {link.label}
+            </a>
+          </li>
+        ))}
+      </ul>
     </div>,
     document.body,
   );
