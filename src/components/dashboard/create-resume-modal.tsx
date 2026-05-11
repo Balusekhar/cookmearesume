@@ -6,6 +6,7 @@ import {
   ArrowRight,
   Check,
   FileUp,
+  Loader2,
   Sparkles,
   Upload,
   Wand2,
@@ -13,7 +14,10 @@ import {
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { parsePdf } from "@/lib/parse-pdf";
 import { cn } from "@/lib/utils";
+
+const MAX_PDF_BYTES = 10 * 1024 * 1024;
 
 export type CreateStep = "choose" | "scratch" | "jd";
 
@@ -191,7 +195,43 @@ function ChoiceCard({
 
 function ScratchStep({ onComplete }: { onComplete: () => void }) {
   const [dragging, setDragging] = useState(false);
-  const [fileName, setFileName] = useState<string | null>(null);
+  const [file, setFile] = useState<File | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [parsing, setParsing] = useState(false);
+
+  const pickFile = (candidate: File | undefined) => {
+    if (!candidate) return;
+    const isPdf =
+      candidate.type === "application/pdf" ||
+      candidate.name.toLowerCase().endsWith(".pdf");
+    if (!isPdf) {
+      setFile(null);
+      setError("Only PDF files are supported.");
+      return;
+    }
+    if (candidate.size > MAX_PDF_BYTES) {
+      setFile(null);
+      setError("File is over 10 MB. Try a smaller PDF.");
+      return;
+    }
+    setError(null);
+    setFile(candidate);
+  };
+
+  const handleParse = async () => {
+    if (!file || parsing) return;
+    setParsing(true);
+    setError(null);
+    try {
+      const result = await parsePdf(file);
+      console.log("[resume] parsed pdf", result);
+      onComplete();
+    } catch (err) {
+      console.error("[resume] pdf parse failed", err);
+      setError("Couldn't read this PDF — try another file.");
+      setParsing(false);
+    }
+  };
 
   return (
     <div>
@@ -209,40 +249,43 @@ function ScratchStep({ onComplete }: { onComplete: () => void }) {
         onDrop={(e) => {
           e.preventDefault();
           setDragging(false);
-          const file = e.dataTransfer.files[0];
-          if (file) setFileName(file.name);
+          pickFile(e.dataTransfer.files[0]);
         }}
         className={cn(
           "block cursor-pointer rounded-xl border-2 border-dashed border-border bg-background p-10 text-center transition-colors",
           dragging && "border-primary bg-primary/5",
+          error && "border-accent-red/60",
         )}
       >
         <input
           type="file"
-          accept=".pdf,.docx,.doc"
+          accept="application/pdf,.pdf"
           className="hidden"
+          disabled={parsing}
           onChange={(e) => {
-            const file = e.target.files?.[0];
-            if (file) setFileName(file.name);
+            pickFile(e.target.files?.[0]);
+            e.target.value = "";
           }}
         />
         <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full border border-border bg-white">
-          {fileName ? (
+          {file ? (
             <Check size={20} className="text-primary" />
           ) : (
             <Upload size={18} className="text-stone-dark" />
           )}
         </div>
-        {fileName ? (
+        {file ? (
           <div>
-            <div className="mb-1 text-sm font-medium">{fileName}</div>
+            <div className="mb-1 text-sm font-medium">{file.name}</div>
             <button
               type="button"
+              disabled={parsing}
               onClick={(e) => {
                 e.preventDefault();
-                setFileName(null);
+                setFile(null);
+                setError(null);
               }}
-              className="text-xs text-muted underline"
+              className="text-xs text-muted underline disabled:no-underline disabled:opacity-50"
             >
               Choose a different file
             </button>
@@ -253,29 +296,49 @@ function ScratchStep({ onComplete }: { onComplete: () => void }) {
               Drop your resume here
             </div>
             <div className="text-xs text-muted">
-              PDF or DOCX up to 10MB · or{" "}
+              PDF up to 10 MB · or{" "}
               <span className="underline">browse files</span>
             </div>
           </>
         )}
       </label>
 
+      {error && (
+        <p className="mt-3 text-xs font-medium text-accent-red" role="alert">
+          {error}
+        </p>
+      )}
+
       <div className="mt-6 flex items-center justify-between">
         <button
           type="button"
           onClick={onComplete}
-          className="text-sm font-medium text-muted hover:underline"
+          disabled={parsing}
+          className="text-sm font-medium text-muted hover:underline disabled:no-underline disabled:opacity-50"
         >
           Skip — start with a blank resume
         </button>
         <Button
-          onClick={onComplete}
-          disabled={!fileName}
+          onClick={handleParse}
+          disabled={!file || parsing}
           size="sm"
-          className="gap-1.5 bg-primary text-primary-foreground hover:bg-primary-hover"
+          className={cn(
+            "gap-1.5 bg-primary text-primary-foreground hover:bg-primary-hover",
+            parsing &&
+              "animate-parsing disabled:opacity-100 disabled:pointer-events-auto disabled:cursor-wait",
+          )}
         >
-          Parse &amp; continue
-          <ArrowRight size={14} />
+          {parsing ? (
+            <>
+              <Loader2 size={14} className="animate-spin" />
+              Parsing…
+            </>
+          ) : (
+            <>
+              Parse &amp; continue
+              <ArrowRight size={14} />
+            </>
+          )}
         </Button>
       </div>
     </div>

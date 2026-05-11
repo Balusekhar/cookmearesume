@@ -158,6 +158,23 @@ body {
   --sidebar-ring: oklch(0.556 0 0);
 }
 
+@keyframes parsing-shimmer {
+  0%   { background-position: 100% 50%; }
+  100% { background-position: -100% 50%; }
+}
+
+.animate-parsing {
+  background-image: linear-gradient(
+    100deg,
+    rgba(255, 255, 255, 0) 25%,
+    rgba(255, 255, 255, 0.85) 50%,
+    rgba(255, 255, 255, 0) 75%
+  );
+  background-size: 220% 100%;
+  background-repeat: no-repeat;
+  animation: parsing-shimmer 1.1s linear infinite;
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
