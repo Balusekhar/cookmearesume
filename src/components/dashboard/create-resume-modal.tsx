@@ -223,8 +223,18 @@ function ScratchStep({ onComplete }: { onComplete: () => void }) {
     setParsing(true);
     setError(null);
     try {
-      const result = await parsePdf(file);
-      console.log("[resume] parsed pdf", result);
+      const { text } = await parsePdf(file);
+      const res = await fetch("http://localhost:8787/api/resume/parse", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text }),
+      });
+      const data = await res.json().catch(() => null);
+      console.log("[resume] parse response", res.status, data);
+      if (!res.ok) {
+        throw new Error(`parse request failed: ${res.status}`);
+      }
       onComplete();
     } catch (err) {
       console.error("[resume] pdf parse failed", err);
