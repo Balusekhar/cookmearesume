@@ -1,5 +1,6 @@
 import type {
   AcheivementItem,
+  BulletPoint,
   CertificationItem,
   EducationItem,
   ExperienceItem,
@@ -9,13 +10,6 @@ import type {
   ResumeSchema,
 } from "@/types/resume";
 
-function genId(): string {
-  if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
-    return crypto.randomUUID();
-  }
-  return `id-${Math.random().toString(36).slice(2)}-${Date.now().toString(36)}`;
-}
-
 function asString(value: unknown, fallback = ""): string {
   return typeof value === "string" ? value : fallback;
 }
@@ -23,6 +17,22 @@ function asString(value: unknown, fallback = ""): string {
 function asStringArray(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
   return value.filter((v): v is string => typeof v === "string");
+}
+
+function asBulletPointArray(value: unknown): BulletPoint[] {
+  if (!Array.isArray(value)) return [];
+  return value.map((v) => {
+    if (typeof v === "string") {
+      return { value: v };
+    }
+    if (v && typeof v === "object") {
+      const bp = v as Record<string, unknown>;
+      const bulletid = asOptionalString(bp.bulletid);
+      const bulletValue = asString(bp.value);
+      return bulletid ? { bulletid, value: bulletValue } : { value: bulletValue };
+    }
+    return { value: "" };
+  });
 }
 
 function asOptionalString(value: unknown): string | undefined {
@@ -94,14 +104,14 @@ function ingestExperience(value: unknown): ExperienceItem[] {
   return value.map((raw) => {
     const v = (raw ?? {}) as Record<string, unknown>;
     return {
-      id: asOptionalString(v.id) ?? genId(),
+      id: asOptionalString(v.id),
       companyName: asString(v.companyName),
       jobTitle: asString(v.jobTitle),
       jobType: asOptionalString(v.jobType),
       startDate: asOptionalString(v.startDate),
       endDate: asOptionalString(v.endDate),
       location: asOptionalString(v.location),
-      bulletPoints: asStringArray(v.bulletPoints),
+      bulletPoints: asBulletPointArray(v.bulletPoints),
     };
   });
 }
@@ -111,13 +121,13 @@ function ingestProjects(value: unknown): ProjectItem[] {
   return value.map((raw) => {
     const v = (raw ?? {}) as Record<string, unknown>;
     return {
-      id: asOptionalString(v.id) ?? genId(),
+      id: asOptionalString(v.id),
       projectName: asString(v.projectName),
       techStack: asStringArray(v.techStack),
       projectUrl: asOptionalString(v.projectUrl),
       startDate: asOptionalString(v.startDate),
       endDate: asOptionalString(v.endDate),
-      bulletPoints: asStringArray(v.bulletPoints),
+      bulletPoints: asBulletPointArray(v.bulletPoints),
     };
   });
 }
@@ -129,8 +139,6 @@ function ingestCertifications(value: unknown): CertificationItem[] {
     return {
       certificationName: asString(v.certificationName),
       credentialUrl: asOptionalString(v.credentialUrl),
-      issuer: asOptionalString(v.issuer),
-      issueDate: asOptionalString(v.issueDate),
     };
   });
 }
@@ -141,7 +149,7 @@ function ingestAchievements(value: unknown): AcheivementItem[] {
     const v = (raw ?? {}) as Record<string, unknown>;
     return {
       certificationName: asString(v.certificationName),
-      bulletPoints: asStringArray(v.bulletPoints),
+      bulletPoints: asBulletPointArray(v.bulletPoints),
     };
   });
 }
@@ -154,7 +162,6 @@ export function ingestParsedResume(input: unknown): ResumeSchema {
     phone: asOptionalString(v.phone),
     location: asOptionalString(v.location),
     title: asOptionalString(v.title),
-    role: asOptionalString(v.role),
     links: ingestLinks(v.links),
     education: ingestEducation(v.education),
     skills: asStringArray(v.skills),

@@ -23,6 +23,7 @@ import {
 } from "react";
 
 import { cn } from "@/lib/utils";
+import type { BulletPoint } from "@/types/resume";
 
 import type { ResumeStateController } from "./resume-edit";
 
@@ -154,20 +155,23 @@ function Section({
 // ---------- bullet / chip list with stable keys ----------
 
 type BulletListProps = {
-  values: string[];
-  onChange: (next: string[]) => void;
-  mode?: "bullet" | "chip";
+  values: BulletPoint[];
+  onChange: (next: BulletPoint[]) => void;
   placeholder?: string;
   addLabel?: string;
 };
 
-function BulletList({
+function StringChipList({
   values,
   onChange,
-  mode = "bullet",
   placeholder,
   addLabel,
-}: BulletListProps) {
+}: {
+  values: string[];
+  onChange: (next: string[]) => void;
+  placeholder?: string;
+  addLabel?: string;
+}) {
   const safe = values.map((v) => (typeof v === "string" ? v : ""));
 
   const update = (i: number, text: string) => {
@@ -182,42 +186,65 @@ function BulletList({
     onChange([...safe, ""]);
   };
 
-  if (mode === "chip") {
-    return (
-      <div className="flex flex-wrap items-center gap-1.5">
-        {safe.map((v, i) => (
-          <span
-            key={i}
-            className="inline-flex items-center gap-1 rounded-full border border-foreground/10 bg-surface px-2.5 py-1 text-xs text-ink"
-          >
-            <input
-              value={v}
-              onChange={(e) => update(i, e.target.value)}
-              placeholder={placeholder}
-              className="min-w-[3rem] bg-transparent outline-none placeholder:text-muted"
-              style={{ width: `${Math.max(v.length, 4)}ch` }}
-            />
-            <button
-              type="button"
-              onClick={() => remove(i)}
-              className="text-muted transition-colors hover:text-accent-red"
-              aria-label="Remove"
-            >
-              <X size={12} />
-            </button>
-          </span>
-        ))}
-        <button
-          type="button"
-          onClick={add}
-          className="inline-flex items-center gap-1 rounded-full border border-dashed border-foreground/20 px-2.5 py-1 text-xs font-medium text-muted transition-colors hover:border-primary hover:text-primary"
+  return (
+    <div className="flex flex-wrap items-center gap-1.5">
+      {safe.map((v, i) => (
+        <span
+          key={i}
+          className="inline-flex items-center gap-1 rounded-full border border-foreground/10 bg-surface px-2.5 py-1 text-xs text-ink"
         >
-          <Plus size={12} />
-          {addLabel ?? "Add"}
-        </button>
-      </div>
-    );
-  }
+          <input
+            value={v}
+            onChange={(e) => update(i, e.target.value)}
+            placeholder={placeholder}
+            className="min-w-[3rem] bg-transparent outline-none placeholder:text-muted"
+            style={{ width: `${Math.max(v.length, 4)}ch` }}
+          />
+          <button
+            type="button"
+            onClick={() => remove(i)}
+            className="text-muted transition-colors hover:text-accent-red"
+            aria-label="Remove"
+          >
+            <X size={12} />
+          </button>
+        </span>
+      ))}
+      <button
+        type="button"
+        onClick={add}
+        className="inline-flex items-center gap-1 rounded-full border border-dashed border-foreground/20 px-2.5 py-1 text-xs font-medium text-muted transition-colors hover:border-primary hover:text-primary"
+      >
+        <Plus size={12} />
+        {addLabel ?? "Add"}
+      </button>
+    </div>
+  );
+}
+
+function BulletList({
+  values,
+  onChange,
+  placeholder,
+  addLabel,
+}: BulletListProps) {
+  const safe = values.map((v) =>
+    typeof v === "object" && v ? v : { value: "" }
+  );
+
+  const update = (i: number, text: string) => {
+    const next = safe.slice();
+    if (next[i]) {
+      next[i] = { ...next[i], value: text };
+    }
+    onChange(next);
+  };
+  const remove = (i: number) => {
+    onChange(safe.filter((_, idx) => idx !== i));
+  };
+  const add = () => {
+    onChange([...safe, { value: "" }]);
+  };
 
   return (
     <div className="flex flex-col gap-2">
@@ -226,11 +253,11 @@ function BulletList({
           No bullets yet.
         </div>
       )}
-      {safe.map((v, i) => (
+      {safe.map((bp, i) => (
         <div key={i} className="flex items-start gap-2">
           <span className="mt-2.5 size-1.5 shrink-0 rounded-full bg-ink" aria-hidden />
           <textarea
-            value={v}
+            value={bp.value}
             onChange={(e) => update(i, e.target.value)}
             placeholder={placeholder ?? "Describe an achievement or responsibility"}
             rows={2}
@@ -417,8 +444,7 @@ export function ResumeEditForm(c: ResumeStateController) {
                 <div className="mb-1.5 text-xs font-medium text-stone-dark">
                   Relevant coursework
                 </div>
-                <BulletList
-                  mode="chip"
+                <StringChipList
                   values={edu.coursework}
                   onChange={(coursework) => c.updateEducation(i, { coursework })}
                   placeholder="Course"
@@ -436,8 +462,7 @@ export function ResumeEditForm(c: ResumeStateController) {
         <p className="mb-2 text-xs text-muted">
           Each chip becomes one entry in the comma-separated skills line.
         </p>
-        <BulletList
-          mode="chip"
+        <StringChipList
           values={resume.skills}
           onChange={(skills) => c.setField("skills", skills)}
           placeholder="Skill"
@@ -450,7 +475,7 @@ export function ResumeEditForm(c: ResumeStateController) {
         <div className="flex flex-col gap-4">
           {resume.experience.map((exp, i) => (
             <ItemCard
-              key={exp.id}
+              key={i}
               title={exp.jobTitle || exp.companyName || `Experience #${i + 1}`}
               onRemove={() => c.removeExperience(i)}
             >
@@ -531,7 +556,7 @@ export function ResumeEditForm(c: ResumeStateController) {
         <div className="flex flex-col gap-4">
           {resume.projects.map((proj, i) => (
             <ItemCard
-              key={proj.id}
+              key={i}
               title={proj.projectName || `Project #${i + 1}`}
               onRemove={() => c.removeProject(i)}
             >
@@ -632,7 +657,6 @@ export function ResumeEditForm(c: ResumeStateController) {
               onRemove={() => c.removeCertification(i)}
             >
               <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                <div className="flex flex-col gap-2.5">
                   <Input
                     label="Certificate name"
                     value={cert.certificationName}
@@ -643,17 +667,6 @@ export function ResumeEditForm(c: ResumeStateController) {
                     }
                   />
                   <Input
-                    label="Issuer"
-                    value={cert.issuer ?? ""}
-                    onChange={(e) =>
-                      c.updateCertification(i, {
-                        issuer: e.target.value || undefined,
-                      })
-                    }
-                  />
-                </div>
-                <div className="flex flex-col gap-2.5">
-                  <Input
                     label="URL"
                     value={cert.credentialUrl ?? ""}
                     onChange={(e) =>
@@ -663,16 +676,6 @@ export function ResumeEditForm(c: ResumeStateController) {
                     }
                     placeholder="https://…"
                   />
-                  <Input
-                    label="Date"
-                    value={cert.issueDate ?? ""}
-                    onChange={(e) =>
-                      c.updateCertification(i, {
-                        issueDate: e.target.value || undefined,
-                      })
-                    }
-                  />
-                </div>
               </div>
             </ItemCard>
           ))}
@@ -682,8 +685,7 @@ export function ResumeEditForm(c: ResumeStateController) {
 
       {/* Languages */}
       <Section title="Languages" icon={<Languages size={ICON} />}>
-        <BulletList
-          mode="chip"
+        <StringChipList
           values={resume.languages}
           onChange={(languages) => c.setField("languages", languages)}
           placeholder="Language"

@@ -5,6 +5,7 @@ import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "reac
 
 import type {
   AcheivementItem,
+  BulletPoint,
   CertificationItem,
   EducationItem,
   ExperienceItem,
@@ -36,15 +37,15 @@ type Block =
   | { kind: "section-title"; label: string }
   | { kind: "education"; data: EducationItem }
   | { kind: "skills"; skills: string[] }
-  | { kind: "experience-header"; data: ExperienceItem }
-  | { kind: "experience-bullet"; bullet: string; parentId: string; index: number }
-  | { kind: "project-header"; data: ProjectItem }
-  | { kind: "project-bullet"; bullet: string; parentId: string; index: number }
+  | { kind: "experience-header"; data: ExperienceItem; parentIndex: number }
+  | { kind: "experience-bullet"; bullet: BulletPoint; parentIndex: number; index: number }
+  | { kind: "project-header"; data: ProjectItem; parentIndex: number }
+  | { kind: "project-bullet"; bullet: BulletPoint; parentIndex: number; index: number }
   | { kind: "certification"; data: CertificationItem }
   | { kind: "achievement-header"; data: AcheivementItem; parentIndex: number }
   | {
       kind: "achievement-bullet";
-      bullet: string;
+      bullet: BulletPoint;
       parentIndex: number;
       index: number;
     }
@@ -63,31 +64,31 @@ function flatten(resume: ResumeSchema): Block[] {
   }
   if (resume.experience.length > 0) {
     blocks.push({ kind: "section-title", label: "Experience" });
-    for (const exp of resume.experience) {
-      blocks.push({ kind: "experience-header", data: exp });
+    resume.experience.forEach((exp, parentIndex) => {
+      blocks.push({ kind: "experience-header", data: exp, parentIndex });
       exp.bulletPoints.forEach((b, index) =>
         blocks.push({
           kind: "experience-bullet",
           bullet: b,
-          parentId: exp.id,
+          parentIndex,
           index,
         }),
       );
-    }
+    });
   }
   if (resume.projects.length > 0) {
     blocks.push({ kind: "section-title", label: "Projects" });
-    for (const proj of resume.projects) {
-      blocks.push({ kind: "project-header", data: proj });
+    resume.projects.forEach((proj, parentIndex) => {
+      blocks.push({ kind: "project-header", data: proj, parentIndex });
       proj.bulletPoints.forEach((b, index) =>
         blocks.push({
           kind: "project-bullet",
           bullet: b,
-          parentId: proj.id,
+          parentIndex,
           index,
         }),
       );
-    }
+    });
   }
   if (resume.achievements.length > 0) {
     blocks.push({ kind: "section-title", label: "Achievements" });
@@ -126,13 +127,13 @@ function blockKey(b: Block, i: number): string {
     case "skills":
       return "skills";
     case "experience-header":
-      return `exp-h-${b.data.id}`;
+      return `exp-h-${b.parentIndex}`;
     case "experience-bullet":
-      return `exp-b-${b.parentId}-${b.index}`;
+      return `exp-b-${b.parentIndex}-${b.index}`;
     case "project-header":
-      return `proj-h-${b.data.id}`;
+      return `proj-h-${b.parentIndex}`;
     case "project-bullet":
-      return `proj-b-${b.parentId}-${b.index}`;
+      return `proj-b-${b.parentIndex}-${b.index}`;
     case "certification":
       return `cert-${i}`;
     case "achievement-header":
@@ -162,9 +163,9 @@ function packBlocks(
 
   const followsHeader = (h: Block, n: Block): boolean => {
     if (h.kind === "experience-header")
-      return n.kind === "experience-bullet" && n.parentId === h.data.id;
+      return n.kind === "experience-bullet" && n.parentIndex === h.parentIndex;
     if (h.kind === "project-header")
-      return n.kind === "project-bullet" && n.parentId === h.data.id;
+      return n.kind === "project-bullet" && n.parentIndex === h.parentIndex;
     if (h.kind === "achievement-header")
       return (
         n.kind === "achievement-bullet" && n.parentIndex === h.parentIndex
@@ -361,7 +362,7 @@ function BlockNode({ block, resume }: { block: Block; resume: ResumeSchema }) {
       );
     }
     case "experience-bullet":
-      return <BulletLine text={block.bullet} />;
+      return <BulletLine text={block.bullet.value} />;
     case "project-header": {
       const p = block.data;
       const dates = fmtRange(p.startDate, p.endDate);
@@ -383,7 +384,7 @@ function BlockNode({ block, resume }: { block: Block; resume: ResumeSchema }) {
       );
     }
     case "project-bullet":
-      return <BulletLine text={block.bullet} />;
+      return <BulletLine text={block.bullet.value} />;
     case "certification": {
       const c = block.data;
       return (
@@ -404,7 +405,7 @@ function BlockNode({ block, resume }: { block: Block; resume: ResumeSchema }) {
         </div>
       );
     case "achievement-bullet":
-      return <BulletLine text={block.bullet} />;
+      return <BulletLine text={block.bullet.value} />;
     case "languages":
       return (
         <div className="pt-0.5 text-[10pt] leading-[1.2]">

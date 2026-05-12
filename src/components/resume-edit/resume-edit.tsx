@@ -20,13 +20,6 @@ import type {
 import { ResumeEditForm } from "./resume-edit-form";
 import { ResumePreview } from "./resume-preview";
 
-function genId(): string {
-  if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
-    return crypto.randomUUID();
-  }
-  return `id-${Math.random().toString(36).slice(2)}-${Date.now().toString(36)}`;
-}
-
 type LinkKey = "linkedin" | "github" | "other";
 
 export function useResume(initial: ResumeSchema) {
@@ -79,7 +72,11 @@ export function useResume(initial: ResumeSchema) {
         ...p,
         experience: [
           ...p.experience,
-          { id: genId(), companyName: "", jobTitle: "", bulletPoints: [] },
+          {
+            companyName: "",
+            jobTitle: "",
+            bulletPoints: [],
+          },
         ],
       })),
     [],
@@ -107,7 +104,11 @@ export function useResume(initial: ResumeSchema) {
         ...p,
         projects: [
           ...p.projects,
-          { id: genId(), projectName: "", techStack: [], bulletPoints: [] },
+          {
+            projectName: "",
+            techStack: [],
+            bulletPoints: [],
+          },
         ],
       })),
     [],
@@ -162,7 +163,10 @@ export function useResume(initial: ResumeSchema) {
         ...p,
         achievements: [
           ...p.achievements,
-          { certificationName: "", bulletPoints: [] },
+          {
+            certificationName: "",
+            bulletPoints: [],
+          },
         ],
       })),
     [],
@@ -223,6 +227,12 @@ export function ResumeEdit({ initialResume, backHref = "/dashboard" }: Props) {
 
   const handleSave = async () => {
     if (saving) return;
+    if (!controller.resume.title?.trim()) {
+      const message = "Add a name to your resume";
+      setSaveError(message);
+      toast.error(message);
+      return;
+    }
     setSaving(true);
     setSaveError(null);
     try {

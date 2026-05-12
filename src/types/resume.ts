@@ -1,10 +1,13 @@
 export type DateValue = string; // e.g. "Aug 2023", "2025-05", etc.
 
+export interface BulletPoint {
+  bulletid?: string;             // server-generated; absent on freshly-created bullets
+  value: string;
+}
+
 export interface ResumeSchema {
   id?: string;
   title?: string;                // resume name in the UI
-  role?: string;                 // target role / headline
-
   name: string;
   email: string;
   phone?: string;
@@ -50,36 +53,34 @@ export interface EducationItem {
 }
 
 export interface ExperienceItem {
-  id: string;
+  id?: string;                   // server-generated
   companyName: string;
   startDate?: DateValue;
   endDate?: DateValue;
   location?: string;
   jobTitle: string;
   jobType?: string;              // e.g. Full time, Contract, Internship
-  bulletPoints: string[];        // each “• …” line as one entry
+  bulletPoints: BulletPoint[];   // each “• …” line as one entry with id and value
 }
 
 export interface ProjectItem {
-  id: string;
+  id?: string;                   // server-generated
   projectName: string;
   techStack: string[];
   projectUrl?: string;
   startDate?: DateValue;
   endDate?: DateValue;
-  bulletPoints: string[];
+  bulletPoints: BulletPoint[];
 }
 
 export interface CertificationItem {
   certificationName: string;
   credentialUrl?: string;
-  issuer?: string;
-  issueDate?: DateValue;
 }
 
 export interface AcheivementItem {
   certificationName: string;
-  bulletPoints: string[];
+  bulletPoints: BulletPoint[];
 }
 
 export type ResumeScore = "EXCELLENT" | "GOOD" | "AVERAGE" | "POOR";
