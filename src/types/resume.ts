@@ -45,7 +45,6 @@ export interface EducationItem {
   startDate?: DateValue;
   endDate?: DateValue;
   gpa?: string;
-  location?: string;
   degree: string;
   coursework: string[];          // list of course names
 }
@@ -57,13 +56,14 @@ export interface ExperienceItem {
   endDate?: DateValue;
   location?: string;
   jobTitle: string;
+  jobType?: string;              // e.g. Full time, Contract, Internship
   bulletPoints: string[];        // each “• …” line as one entry
 }
 
 export interface ProjectItem {
   id: string;
   projectName: string;
-  linkText?: string;
+  techStack: string[];
   projectUrl?: string;
   startDate?: DateValue;
   endDate?: DateValue;

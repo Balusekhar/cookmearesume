@@ -180,3 +180,41 @@ body {
     @apply border-border outline-ring/50;
   }
 }
+
+/* Print: only the resume preview is shown on paper */
+@page {
+  size: 8.27in 11.69in;
+  margin: 0;
+}
+
+@media print {
+  html,
+  body {
+    background: #ffffff !important;
+    overflow: visible !important;
+  }
+  body * {
+    visibility: hidden !important;
+  }
+  .resume-print-root,
+  .resume-print-root * {
+    visibility: visible !important;
+  }
+  .resume-print-root {
+    position: absolute;
+    inset: 0;
+    margin: 0 !important;
+    padding: 0 !important;
+    gap: 0 !important;
+  }
+  .resume-print-root .resume-page {
+    box-shadow: none !important;
+    margin: 0 !important;
+    page-break-after: always;
+    break-after: page;
+  }
+  .resume-print-root .resume-page:last-child {
+    page-break-after: auto;
+    break-after: auto;
+  }
+}

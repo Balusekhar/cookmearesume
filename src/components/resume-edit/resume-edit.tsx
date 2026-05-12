@@ -1,0 +1,315 @@
+"use client";
+
+import { ArrowLeft, Download, Loader2, Save } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useCallback, useState } from "react";
+import { toast } from "sonner";
+
+import { Button } from "@/components/ui/button";
+import type {
+  AcheivementItem,
+  CertificationItem,
+  EducationItem,
+  ExperienceItem,
+  ProjectItem,
+  ResumeLink,
+  ResumeSchema,
+} from "@/types/resume";
+
+import { ResumeEditForm } from "./resume-edit-form";
+import { ResumePreview } from "./resume-preview";
+
+function genId(): string {
+  if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
+    return crypto.randomUUID();
+  }
+  return `id-${Math.random().toString(36).slice(2)}-${Date.now().toString(36)}`;
+}
+
+type LinkKey = "linkedin" | "github" | "other";
+
+export function useResume(initial: ResumeSchema) {
+  const [resume, setResume] = useState<ResumeSchema>(initial);
+
+  const setField = useCallback(
+    <K extends keyof ResumeSchema>(key: K, value: ResumeSchema[K]) => {
+      setResume((p) => ({ ...p, [key]: value }));
+    },
+    [],
+  );
+
+  const setLink = useCallback((key: LinkKey, value: ResumeLink | undefined) => {
+    setResume((p) => {
+      const next = { ...p.links };
+      if (value && (value.text || value.url)) next[key] = value;
+      else delete next[key];
+      return { ...p, links: next };
+    });
+  }, []);
+
+  const addEducation = useCallback(
+    () =>
+      setResume((p) => ({
+        ...p,
+        education: [...p.education, { schoolName: "", degree: "", coursework: [] }],
+      })),
+    [],
+  );
+  const updateEducation = useCallback(
+    (i: number, patch: Partial<EducationItem>) =>
+      setResume((p) => ({
+        ...p,
+        education: p.education.map((e, idx) => (idx === i ? { ...e, ...patch } : e)),
+      })),
+    [],
+  );
+  const removeEducation = useCallback(
+    (i: number) =>
+      setResume((p) => ({
+        ...p,
+        education: p.education.filter((_, idx) => idx !== i),
+      })),
+    [],
+  );
+
+  const addExperience = useCallback(
+    () =>
+      setResume((p) => ({
+        ...p,
+        experience: [
+          ...p.experience,
+          { id: genId(), companyName: "", jobTitle: "", bulletPoints: [] },
+        ],
+      })),
+    [],
+  );
+  const updateExperience = useCallback(
+    (i: number, patch: Partial<ExperienceItem>) =>
+      setResume((p) => ({
+        ...p,
+        experience: p.experience.map((e, idx) => (idx === i ? { ...e, ...patch } : e)),
+      })),
+    [],
+  );
+  const removeExperience = useCallback(
+    (i: number) =>
+      setResume((p) => ({
+        ...p,
+        experience: p.experience.filter((_, idx) => idx !== i),
+      })),
+    [],
+  );
+
+  const addProject = useCallback(
+    () =>
+      setResume((p) => ({
+        ...p,
+        projects: [
+          ...p.projects,
+          { id: genId(), projectName: "", techStack: [], bulletPoints: [] },
+        ],
+      })),
+    [],
+  );
+  const updateProject = useCallback(
+    (i: number, patch: Partial<ProjectItem>) =>
+      setResume((p) => ({
+        ...p,
+        projects: p.projects.map((e, idx) => (idx === i ? { ...e, ...patch } : e)),
+      })),
+    [],
+  );
+  const removeProject = useCallback(
+    (i: number) =>
+      setResume((p) => ({
+        ...p,
+        projects: p.projects.filter((_, idx) => idx !== i),
+      })),
+    [],
+  );
+
+  const addCertification = useCallback(
+    () =>
+      setResume((p) => ({
+        ...p,
+        certifications: [...p.certifications, { certificationName: "" }],
+      })),
+    [],
+  );
+  const updateCertification = useCallback(
+    (i: number, patch: Partial<CertificationItem>) =>
+      setResume((p) => ({
+        ...p,
+        certifications: p.certifications.map((c, idx) =>
+          idx === i ? { ...c, ...patch } : c,
+        ),
+      })),
+    [],
+  );
+  const removeCertification = useCallback(
+    (i: number) =>
+      setResume((p) => ({
+        ...p,
+        certifications: p.certifications.filter((_, idx) => idx !== i),
+      })),
+    [],
+  );
+
+  const addAchievement = useCallback(
+    () =>
+      setResume((p) => ({
+        ...p,
+        achievements: [
+          ...p.achievements,
+          { certificationName: "", bulletPoints: [] },
+        ],
+      })),
+    [],
+  );
+  const updateAchievement = useCallback(
+    (i: number, patch: Partial<AcheivementItem>) =>
+      setResume((p) => ({
+        ...p,
+        achievements: p.achievements.map((a, idx) =>
+          idx === i ? { ...a, ...patch } : a,
+        ),
+      })),
+    [],
+  );
+  const removeAchievement = useCallback(
+    (i: number) =>
+      setResume((p) => ({
+        ...p,
+        achievements: p.achievements.filter((_, idx) => idx !== i),
+      })),
+    [],
+  );
+
+  return {
+    resume,
+    setField,
+    setLink,
+    addEducation,
+    updateEducation,
+    removeEducation,
+    addExperience,
+    updateExperience,
+    removeExperience,
+    addProject,
+    updateProject,
+    removeProject,
+    addCertification,
+    updateCertification,
+    removeCertification,
+    addAchievement,
+    updateAchievement,
+    removeAchievement,
+  };
+}
+
+export type ResumeStateController = ReturnType<typeof useResume>;
+
+type Props = {
+  initialResume: ResumeSchema;
+  backHref?: string;
+};
+
+export function ResumeEdit({ initialResume, backHref = "/dashboard" }: Props) {
+  const controller = useResume(initialResume);
+  const router = useRouter();
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+
+  const handleSave = async () => {
+    if (saving) return;
+    setSaving(true);
+    setSaveError(null);
+    try {
+      const res = await fetch("http://localhost:8787/api/resume", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(controller.resume),
+      });
+      if (!res.ok) {
+        throw new Error(`save request failed: ${res.status}`);
+      }
+      toast.success("Resume saved");
+      router.push("/dashboard");
+    } catch (err) {
+      console.error("[resume] save failed", err);
+      const message = "Couldn't save your resume — please try again.";
+      setSaveError(message);
+      toast.error(message);
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="flex h-screen flex-col bg-background text-foreground print:block print:h-auto">
+      <header className="z-20 flex shrink-0 items-center justify-between gap-3 border-b border-foreground/10 bg-white px-6 py-3 print:hidden">
+        <div className="flex items-center gap-3">
+          <Link
+            href={backHref}
+            className="inline-flex items-center gap-1.5 rounded-md px-2 py-1.5 text-sm font-medium text-muted transition-colors hover:bg-surface hover:text-ink"
+          >
+            <ArrowLeft size={14} />
+            Back
+          </Link>
+          <input
+            value={controller.resume.title ?? ""}
+            onChange={(e) =>
+              controller.setField("title", e.target.value || undefined)
+            }
+            placeholder="Untitled resume"
+            spellCheck={false}
+            className="w-72 rounded-md border border-transparent bg-transparent px-2 py-1 text-base font-semibold text-ink outline-none transition-colors placeholder:font-normal placeholder:text-muted hover:border-foreground/10 hover:bg-surface focus:border-primary focus:bg-white focus:ring-1 focus:ring-primary/30"
+          />
+        </div>
+        <div className="flex items-center gap-2">
+          {saveError && (
+            <span
+              role="alert"
+              className="text-xs font-medium text-accent-red"
+            >
+              {saveError}
+            </span>
+          )}
+          <Button
+            onClick={() => window.print()}
+            size="sm"
+            variant="outline"
+            className="gap-1.5"
+            disabled={saving}
+          >
+            <Download size={14} />
+            Download
+          </Button>
+          <Button
+            onClick={handleSave}
+            size="sm"
+            disabled={saving}
+            className="gap-1.5 bg-primary text-primary-foreground hover:bg-primary-hover"
+          >
+            {saving ? (
+              <Loader2 size={14} className="animate-spin" />
+            ) : (
+              <Save size={14} />
+            )}
+            {saving ? "Saving…" : "Save"}
+          </Button>
+        </div>
+      </header>
+
+      <div className="flex min-h-0 flex-1 print:block">
+        <aside className="w-[480px] shrink-0 overflow-y-auto border-r border-foreground/10 bg-white p-4 print:hidden">
+          <ResumeEditForm {...controller} />
+        </aside>
+        <main className="flex flex-1 justify-center overflow-y-auto bg-surface px-8 py-10 print:block print:overflow-visible print:bg-white print:p-0">
+          <ResumePreview resume={controller.resume} />
+        </main>
+      </div>
+    </div>
+  );
+}

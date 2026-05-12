@@ -2,7 +2,7 @@
 
 import React from "react";
 import { createPortal } from "react-dom";
-import { ArrowRight, Download } from "lucide-react";
+import Link from "next/link";
 
 import { MenuToggleIcon } from "@/components/ui/menu-toggle-icon";
 import { cn } from "@/lib/utils";
@@ -33,9 +33,9 @@ export function Header() {
       <div className="container">
         <div className="grid h-(--navbar-height) w-full grid-cols-[1fr_auto] items-center lg:grid-cols-[1fr_auto_1fr]">
           <div className="flex items-center justify-self-start">
-            <a href="/" className="font-normal text-xl tracking-tight text-foreground">
+            <Link href="/" className="font-normal text-xl tracking-tight text-foreground">
               CookMyJob
-            </a>
+            </Link>
           </div>
 
           <nav className="hidden lg:flex lg:justify-self-center">

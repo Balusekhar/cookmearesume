@@ -6,9 +6,8 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 export type Resume = {
-  id: number;
+  id: string;
   name: string;
-  targetRole: string;
   createdAt: string;
   isPrimary: boolean;
 };
@@ -18,6 +17,7 @@ type ResumesListProps = {
   hasPrimary: boolean;
   onNew: () => void;
   onCreatePrimary: () => void;
+  onOpen: (id: string) => void;
 };
 
 export function ResumesList({
@@ -25,6 +25,7 @@ export function ResumesList({
   hasPrimary,
   onNew,
   onCreatePrimary,
+  onOpen,
 }: ResumesListProps) {
   return (
     <div className="animate-in fade-in slide-in-from-bottom-1 duration-300">
@@ -56,7 +57,7 @@ export function ResumesList({
         </div>
 
         {resumes.map((resume) => (
-          <ResumeRow key={resume.id} resume={resume} />
+          <ResumeRow key={resume.id} resume={resume} onClick={() => onOpen(resume.id)} />
         ))}
       </div>
     </div>
@@ -87,9 +88,10 @@ function NoPrimaryBanner({ onCreate }: { onCreate: () => void }) {
   );
 }
 
-function ResumeRow({ resume }: { resume: Resume }) {
+function ResumeRow({ resume, onClick }: { resume: Resume; onClick: () => void }) {
   return (
     <div
+      onClick={onClick}
       className={cn(
         "group grid grid-cols-12 items-center gap-4 border-b border-border px-6 py-4 transition-colors last:border-b-0",
         "cursor-pointer hover:bg-foreground/[0.018]",
@@ -116,10 +118,6 @@ function ResumeRow({ resume }: { resume: Resume }) {
             </span>
           )}
         </div>
-      </div>
-
-      <div className="col-span-4 text-sm text-stone-dark">
-        {resume.targetRole}
       </div>
       <div className="col-span-2 text-sm text-muted">{resume.createdAt}</div>
 

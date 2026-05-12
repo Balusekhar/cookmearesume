@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
   ArrowRight,
@@ -12,9 +13,11 @@ import {
   Wand2,
   X,
 } from "lucide-react";
+import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { parsePdf } from "@/lib/parse-pdf";
+import { ingestParsedResume } from "@/lib/resume-ingest";
 import { cn } from "@/lib/utils";
 
 const MAX_PDF_BYTES = 10 * 1024 * 1024;
@@ -194,6 +197,7 @@ function ChoiceCard({
 }
 
 function ScratchStep({ onComplete }: { onComplete: () => void }) {
+  const router = useRouter();
   const [dragging, setDragging] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -230,12 +234,30 @@ function ScratchStep({ onComplete }: { onComplete: () => void }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ text }),
       });
-      const data = await res.json().catch(() => null);
-      console.log("[resume] parse response", res.status, data);
-      if (!res.ok) {
+      const json = (await res.json().catch(() => null)) as
+        | { isResume: boolean; reason?: string; data: unknown }
+        | null;
+      if (!res.ok || !json) {
         throw new Error(`parse request failed: ${res.status}`);
       }
+
+      if (!json.isResume) {
+        toast.error("That doesn't look like a resume", {
+          description:
+            json.reason ?? "We couldn't recognize this document as a resume.",
+        });
+        setFile(null);
+        setParsing(false);
+        return;
+      }
+
+      const normalized = ingestParsedResume(json.data);
+      sessionStorage.setItem(
+        "cookmearesume:draft",
+        JSON.stringify(normalized),
+      );
       onComplete();
+      router.push("/dashboard/resume/edit");
     } catch (err) {
       console.error("[resume] pdf parse failed", err);
       setError("Couldn't read this PDF — try another file.");
