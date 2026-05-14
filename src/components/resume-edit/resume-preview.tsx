@@ -3,6 +3,8 @@
 import { Mail, MapPin, Phone } from "lucide-react";
 import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
+import { cn } from "@/lib/utils";
+import type { AtsOverlay } from "@/types/ats";
 import type {
   AcheivementItem,
   BulletPoint,
@@ -213,10 +215,21 @@ function fmtRange(a?: string, b?: string): string {
   return a || b || "";
 }
 
-function BulletLine({ text }: { text: string }) {
+function BulletLine({
+  text,
+  highlighted = false,
+}: {
+  text: string;
+  highlighted?: boolean;
+}) {
   // Spacing via padding-top so it's counted in offsetHeight.
   return (
-    <div className="flex gap-2 pt-0.5 text-[10pt] leading-[1.2]">
+    <div
+      className={cn(
+        "flex gap-2 pt-0.5 text-[10pt] leading-[1.2]",
+        highlighted && "bg-accent-yellow/30 print:bg-transparent",
+      )}
+    >
       <span aria-hidden className="select-none">
         •
       </span>
@@ -304,7 +317,15 @@ function HeaderBlock({ resume }: { resume: ResumeSchema }) {
   );
 }
 
-function BlockNode({ block, resume }: { block: Block; resume: ResumeSchema }) {
+function BlockNode({
+  block,
+  resume,
+  highlightedIds,
+}: {
+  block: Block;
+  resume: ResumeSchema;
+  highlightedIds?: Set<string>;
+}) {
   switch (block.kind) {
     case "header":
       return <HeaderBlock resume={resume} />;
@@ -362,7 +383,15 @@ function BlockNode({ block, resume }: { block: Block; resume: ResumeSchema }) {
       );
     }
     case "experience-bullet":
-      return <BulletLine text={block.bullet.value} />;
+      return (
+        <BulletLine
+          text={block.bullet.value}
+          highlighted={
+            !!block.bullet.bulletid &&
+            !!highlightedIds?.has(block.bullet.bulletid)
+          }
+        />
+      );
     case "project-header": {
       const p = block.data;
       const dates = fmtRange(p.startDate, p.endDate);
@@ -384,7 +413,15 @@ function BlockNode({ block, resume }: { block: Block; resume: ResumeSchema }) {
       );
     }
     case "project-bullet":
-      return <BulletLine text={block.bullet.value} />;
+      return (
+        <BulletLine
+          text={block.bullet.value}
+          highlighted={
+            !!block.bullet.bulletid &&
+            !!highlightedIds?.has(block.bullet.bulletid)
+          }
+        />
+      );
     case "certification": {
       const c = block.data;
       return (
@@ -417,8 +454,18 @@ function BlockNode({ block, resume }: { block: Block; resume: ResumeSchema }) {
 
 // ---------- main component ----------
 
-export function ResumePreview({ resume }: { resume: ResumeSchema }) {
+export function ResumePreview({
+  resume,
+  atsOverlay,
+}: {
+  resume: ResumeSchema;
+  atsOverlay?: AtsOverlay;
+}) {
   const blocks = useMemo(() => flatten(resume), [resume]);
+  const highlightedIds = useMemo(
+    () => (atsOverlay ? new Set(Object.keys(atsOverlay.originals)) : undefined),
+    [atsOverlay],
+  );
   const mirrorRefs = useRef<Array<HTMLDivElement | null>>([]);
   const [pages, setPages] = useState<number[][]>(() => [
     blocks.map((_, i) => i),
@@ -468,7 +515,7 @@ export function ResumePreview({ resume }: { resume: ResumeSchema }) {
               mirrorRefs.current[i] = el;
             }}
           >
-            <BlockNode block={b} resume={resume} />
+            <BlockNode block={b} resume={resume} highlightedIds={highlightedIds} />
           </div>
         ))}
       </div>
@@ -492,7 +539,11 @@ export function ResumePreview({ resume }: { resume: ResumeSchema }) {
                 if (!b) return null;
                 return (
                   <div key={blockKey(b, i)}>
-                    <BlockNode block={b} resume={resume} />
+                    <BlockNode
+                      block={b}
+                      resume={resume}
+                      highlightedIds={highlightedIds}
+                    />
                   </div>
                 );
               })}

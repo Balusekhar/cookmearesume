@@ -7,6 +7,8 @@ import { useCallback, useState } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { findBulletById } from "@/lib/ats-overlay";
+import type { AtsOverlay } from "@/types/ats";
 import type {
   AcheivementItem,
   CertificationItem,
@@ -216,14 +218,58 @@ export type ResumeStateController = ReturnType<typeof useResume>;
 
 type Props = {
   initialResume: ResumeSchema;
+  initialAtsOverlay?: AtsOverlay;
   backHref?: string;
 };
 
-export function ResumeEdit({ initialResume, backHref = "/dashboard" }: Props) {
+export function ResumeEdit({
+  initialResume,
+  initialAtsOverlay,
+  backHref = "/dashboard",
+}: Props) {
   const controller = useResume(initialResume);
   const router = useRouter();
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [overlay, setOverlay] = useState<AtsOverlay | undefined>(
+    initialAtsOverlay,
+  );
+
+  const revertBullet = useCallback(
+    (bulletid: string) => {
+      const original = overlay?.originals[bulletid];
+      if (original === undefined) return;
+
+      const loc = findBulletById(controller.resume, bulletid);
+      if (loc) {
+        const list =
+          loc.section === "experience"
+            ? controller.resume.experience
+            : controller.resume.projects;
+        const parent = list[loc.parentIndex];
+        const nextBullets = parent.bulletPoints.map((b, i) =>
+          i === loc.bulletIndex ? { ...b, value: original } : b,
+        );
+        if (loc.section === "experience") {
+          controller.updateExperience(loc.parentIndex, {
+            bulletPoints: nextBullets,
+          });
+        } else {
+          controller.updateProject(loc.parentIndex, {
+            bulletPoints: nextBullets,
+          });
+        }
+      }
+
+      setOverlay((o) => {
+        if (!o) return o;
+        const nextOriginals = { ...o.originals };
+        delete nextOriginals[bulletid];
+        return { ...o, originals: nextOriginals };
+      });
+    },
+    [overlay, controller],
+  );
 
   const handleSave = async () => {
     if (saving) return;
@@ -296,10 +342,18 @@ export function ResumeEdit({ initialResume, backHref = "/dashboard" }: Props) {
             <Download size={14} />
             Download
           </Button>
+          {overlay && (
+            <span className="text-xs font-medium text-muted">
+              Saving coming soon for tailored resumes
+            </span>
+          )}
           <Button
             onClick={handleSave}
             size="sm"
-            disabled={saving}
+            disabled={saving || !!overlay}
+            title={
+              overlay ? "Saving tailored resumes is coming soon" : undefined
+            }
             className="gap-1.5 bg-primary text-primary-foreground hover:bg-primary-hover"
           >
             {saving ? (
@@ -314,10 +368,37 @@ export function ResumeEdit({ initialResume, backHref = "/dashboard" }: Props) {
 
       <div className="flex min-h-0 flex-1 print:block">
         <aside className="w-[480px] shrink-0 overflow-y-auto border-r border-foreground/10 bg-white p-4 print:hidden">
-          <ResumeEditForm {...controller} />
+          {overlay && (
+            <div className="mb-3 rounded-xl border border-accent-yellow/40 bg-accent-yellow/5 p-3">
+              <div className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-accent-gold">
+                Keywords from the job description
+              </div>
+              {overlay.keywords.length === 0 ? (
+                <div className="text-xs text-muted">
+                  No keyword-driven suggestions for this JD.
+                </div>
+              ) : (
+                <div className="flex flex-wrap gap-1.5">
+                  {overlay.keywords.map((kw) => (
+                    <span
+                      key={kw}
+                      className="inline-flex items-center rounded-full bg-accent-yellow/15 px-2 py-0.5 text-[11px] font-medium text-ink"
+                    >
+                      {kw}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+          <ResumeEditForm
+            {...controller}
+            overlay={overlay}
+            onRevertBullet={revertBullet}
+          />
         </aside>
         <main className="flex flex-1 justify-center overflow-y-auto bg-surface px-8 py-10 print:block print:overflow-visible print:bg-white print:p-0">
-          <ResumePreview resume={controller.resume} />
+          <ResumePreview resume={controller.resume} atsOverlay={overlay} />
         </main>
       </div>
     </div>

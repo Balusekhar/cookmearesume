@@ -11,11 +11,13 @@ import {
   Sparkles,
   Trash2,
   Trophy,
+  Undo2,
   User,
   X,
 } from "lucide-react";
 import {
   forwardRef,
+  useMemo,
   useState,
   type InputHTMLAttributes,
   type ReactNode,
@@ -23,6 +25,7 @@ import {
 } from "react";
 
 import { cn } from "@/lib/utils";
+import type { AtsOverlay } from "@/types/ats";
 import type { BulletPoint } from "@/types/resume";
 
 import type { ResumeStateController } from "./resume-edit";
@@ -159,6 +162,8 @@ type BulletListProps = {
   onChange: (next: BulletPoint[]) => void;
   placeholder?: string;
   addLabel?: string;
+  rewrittenIds?: Set<string>;
+  onRevert?: (bulletid: string) => void;
 };
 
 function StringChipList({
@@ -227,6 +232,8 @@ function BulletList({
   onChange,
   placeholder,
   addLabel,
+  rewrittenIds,
+  onRevert,
 }: BulletListProps) {
   const safe = values.map((v) =>
     typeof v === "object" && v ? v : { value: "" }
@@ -253,26 +260,56 @@ function BulletList({
           No bullets yet.
         </div>
       )}
-      {safe.map((bp, i) => (
-        <div key={i} className="flex items-start gap-2">
-          <span className="mt-2.5 size-1.5 shrink-0 rounded-full bg-ink" aria-hidden />
-          <textarea
-            value={bp.value}
-            onChange={(e) => update(i, e.target.value)}
-            placeholder={placeholder ?? "Describe an achievement or responsibility"}
-            rows={2}
-            className={cn(FIELD, "min-h-[64px] flex-1 resize-y leading-relaxed")}
-          />
-          <button
-            type="button"
-            onClick={() => remove(i)}
-            className="mt-2 rounded p-1 text-muted transition-colors hover:bg-surface hover:text-accent-red"
-            aria-label="Remove bullet"
-          >
-            <X size={14} />
-          </button>
-        </div>
-      ))}
+      {safe.map((bp, i) => {
+        const isRewritten =
+          !!bp.bulletid && !!rewrittenIds?.has(bp.bulletid);
+        return (
+          <div key={i} className="flex items-start gap-2">
+            <span
+              className={cn(
+                "mt-2.5 size-1.5 shrink-0 rounded-full",
+                isRewritten ? "bg-accent-gold" : "bg-ink",
+              )}
+              aria-hidden
+            />
+            <textarea
+              value={bp.value}
+              onChange={(e) => update(i, e.target.value)}
+              placeholder={
+                placeholder ?? "Describe an achievement or responsibility"
+              }
+              rows={2}
+              className={cn(
+                FIELD,
+                "min-h-[64px] flex-1 resize-y leading-relaxed",
+                isRewritten &&
+                  "border-accent-yellow bg-accent-yellow/10 focus:border-accent-yellow focus:ring-accent-yellow/30",
+              )}
+            />
+            <div className="mt-2 flex flex-col gap-1">
+              {isRewritten && onRevert && bp.bulletid && (
+                <button
+                  type="button"
+                  onClick={() => onRevert(bp.bulletid!)}
+                  className="rounded p-1 text-accent-gold transition-colors hover:bg-accent-yellow/15"
+                  aria-label="Revert to original"
+                  title="Revert to original"
+                >
+                  <Undo2 size={14} />
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => remove(i)}
+                className="rounded p-1 text-muted transition-colors hover:bg-surface hover:text-accent-red"
+                aria-label="Remove bullet"
+              >
+                <X size={14} />
+              </button>
+            </div>
+          </div>
+        );
+      })}
       <button
         type="button"
         onClick={add}
@@ -331,8 +368,17 @@ function AddButton({ label, onClick }: { label: string; onClick: () => void }) {
 
 const ICON = 14;
 
-export function ResumeEditForm(c: ResumeStateController) {
-  const { resume } = c;
+type ResumeEditFormProps = ResumeStateController & {
+  overlay?: AtsOverlay;
+  onRevertBullet?: (bulletid: string) => void;
+};
+
+export function ResumeEditForm(c: ResumeEditFormProps) {
+  const { resume, overlay, onRevertBullet } = c;
+  const rewrittenIds = useMemo(
+    () => (overlay ? new Set(Object.keys(overlay.originals)) : undefined),
+    [overlay],
+  );
 
   return (
     <div className="flex flex-col gap-3">
@@ -543,6 +589,8 @@ export function ResumeEditForm(c: ResumeStateController) {
                   onChange={(bulletPoints) =>
                     c.updateExperience(i, { bulletPoints })
                   }
+                  rewrittenIds={rewrittenIds}
+                  onRevert={onRevertBullet}
                 />
               </div>
             </ItemCard>
@@ -605,6 +653,8 @@ export function ResumeEditForm(c: ResumeStateController) {
                   onChange={(bulletPoints) =>
                     c.updateProject(i, { bulletPoints })
                   }
+                  rewrittenIds={rewrittenIds}
+                  onRevert={onRevertBullet}
                 />
               </div>
             </ItemCard>

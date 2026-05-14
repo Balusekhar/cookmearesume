@@ -17,8 +17,10 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { parsePdf } from "@/lib/parse-pdf";
-import { ingestParsedResume } from "@/lib/resume-ingest";
+import { applyAtsRewrites, ATS_OVERLAY_KEY } from "@/lib/ats-overlay";
+import { ingestParsedResume, isResumeSchemaShape } from "@/lib/resume-ingest";
 import { cn } from "@/lib/utils";
+import type { AtsOverlay, AtsResumeResponse } from "@/types/ats";
 
 const MAX_PDF_BYTES = 10 * 1024 * 1024;
 
@@ -386,7 +388,69 @@ function JDStep({
   setJobDescription: (value: string) => void;
   onComplete: () => void;
 }) {
+  const router = useRouter();
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const canSubmit = jobDescription.trim().length >= 50;
+
+  const handleGenerate = async () => {
+    if (!canSubmit || submitting) return;
+    setSubmitting(true);
+    setError(null);
+    try {
+      const res = await fetch("http://localhost:8787/api/resume/ats-resume", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ jobDescription }),
+      });
+
+      if (res.status === 404) {
+        toast.error("Set a primary resume first", {
+          description:
+            "Generating from a JD needs a primary resume to tailor.",
+        });
+        setSubmitting(false);
+        return;
+      }
+
+      if (!res.ok) {
+        throw new Error(`ats request failed: ${res.status}`);
+      }
+
+      const json = (await res.json().catch(() => null)) as
+        | AtsResumeResponse
+        | null;
+      if (!json || !isResumeSchemaShape(json.primary)) {
+        throw new Error("invalid ats response");
+      }
+
+      const normalized = ingestParsedResume(json.primary);
+      const { resume: applied, originals } = applyAtsRewrites(
+        normalized,
+        json.rewrites ?? [],
+      );
+
+      sessionStorage.setItem(
+        "cookmearesume:draft",
+        JSON.stringify(applied),
+      );
+      const overlay: AtsOverlay = {
+        keywords: json.keywords ?? [],
+        originals,
+      };
+      sessionStorage.setItem(ATS_OVERLAY_KEY, JSON.stringify(overlay));
+
+      onComplete();
+      router.push("/dashboard/resume/edit");
+    } catch (err) {
+      console.error("[resume] ats generate failed", err);
+      const message = "Couldn't generate — please try again.";
+      setError(message);
+      toast.error(message);
+      setSubmitting(false);
+    }
+  };
 
   return (
     <div>
@@ -399,11 +463,19 @@ function JDStep({
         value={jobDescription}
         onChange={(e) => setJobDescription(e.target.value)}
         placeholder="Paste the job description here…"
+        disabled={submitting}
         className={cn(
           "h-48 w-full resize-none rounded-xl border border-border bg-background p-4 text-sm leading-relaxed text-foreground outline-none transition-colors",
           "placeholder:text-muted focus:border-primary",
+          error && "border-accent-red/60",
         )}
       />
+
+      {error && (
+        <p className="mt-3 text-xs font-medium text-accent-red" role="alert">
+          {error}
+        </p>
+      )}
 
       <div className="mt-4 flex items-center justify-between">
         <div className="text-xs text-muted">
@@ -412,13 +484,26 @@ function JDStep({
             : "Tip: paste the full posting for best results"}
         </div>
         <Button
-          onClick={onComplete}
-          disabled={!canSubmit}
+          onClick={handleGenerate}
+          disabled={!canSubmit || submitting}
           size="sm"
-          className="gap-1.5 bg-primary text-primary-foreground hover:bg-primary-hover"
+          className={cn(
+            "gap-1.5 bg-primary text-primary-foreground hover:bg-primary-hover",
+            submitting &&
+              "animate-parsing disabled:opacity-100 disabled:pointer-events-auto disabled:cursor-wait",
+          )}
         >
-          <Sparkles size={14} />
-          Generate resume
+          {submitting ? (
+            <>
+              <Loader2 size={14} className="animate-spin" />
+              Generating…
+            </>
+          ) : (
+            <>
+              <Sparkles size={14} />
+              Generate resume
+            </>
+          )}
         </Button>
       </div>
     </div>
