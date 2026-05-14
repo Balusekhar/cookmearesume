@@ -39,7 +39,6 @@ export default function DashboardPage() {
 
   const [modalOpen, setModalOpen] = useState(false);
   const [modalStep, setModalStep] = useState<CreateStep>("choose");
-  const [jobDescription, setJobDescription] = useState("");
   const [isPrimaryFlow, setIsPrimaryFlow] = useState(false);
 
   const hasResumes = resumes.length > 0;
@@ -53,7 +52,6 @@ export default function DashboardPage() {
 
   const closeModal = () => {
     setModalOpen(false);
-    setJobDescription("");
     setModalStep("choose");
     setIsPrimaryFlow(false);
   };
@@ -154,8 +152,6 @@ export default function DashboardPage() {
           setStep={setModalStep}
           onClose={closeModal}
           isPrimary={isPrimaryFlow}
-          jobDescription={jobDescription}
-          setJobDescription={setJobDescription}
         />
       )}
     </div>

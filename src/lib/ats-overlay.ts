@@ -1,12 +1,10 @@
 import type { ResumeSchema } from "@/types/resume";
-import type { AtsOverlay, AtsRewrite } from "@/types/ats";
-
-export const ATS_OVERLAY_KEY = "cookmearesume:ats-overlay";
+import type { AtsRewrite } from "@/types/ats";
 
 export function applyAtsRewrites(
   resume: ResumeSchema,
   rewrites: AtsRewrite[],
-): { resume: ResumeSchema; originals: Record<string, string> } {
+): { resume: ResumeSchema; rewrittenBulletIds: string[] } {
   const next: ResumeSchema = {
     ...resume,
     experience: resume.experience.map((e) => ({
@@ -18,7 +16,7 @@ export function applyAtsRewrites(
       bulletPoints: p.bulletPoints.slice(),
     })),
   };
-  const originals: Record<string, string> = {};
+  const rewrittenBulletIds: string[] = [];
 
   for (const r of rewrites) {
     const list = r.section === "experience" ? next.experience : next.projects;
@@ -32,46 +30,30 @@ export function applyAtsRewrites(
       console.warn("[ats] bullet not found", r);
       continue;
     }
-    originals[r.bulletid] = parent.bulletPoints[idx].value;
     parent.bulletPoints[idx] = {
       ...parent.bulletPoints[idx],
       value: r.updatedPoint,
     };
+    rewrittenBulletIds.push(r.bulletid);
   }
-  return { resume: next, originals };
+  return { resume: next, rewrittenBulletIds };
 }
 
-export function isAtsOverlayShape(v: unknown): v is AtsOverlay {
-  if (!v || typeof v !== "object") return false;
-  const o = v as Record<string, unknown>;
-  return (
-    Array.isArray(o.keywords) &&
-    o.originals !== null &&
-    typeof o.originals === "object"
-  );
-}
-
-export function findBulletById(
-  resume: ResumeSchema,
-  bulletid: string,
-):
-  | { section: "experience" | "project"; parentIndex: number; bulletIndex: number }
-  | null {
-  for (let i = 0; i < resume.experience.length; i++) {
-    const idx = resume.experience[i].bulletPoints.findIndex(
-      (b) => b.bulletid === bulletid,
-    );
-    if (idx !== -1) {
-      return { section: "experience", parentIndex: i, bulletIndex: idx };
-    }
+export function mergeSkills(
+  existing: string[],
+  incoming: string[],
+): { skills: string[]; addedLower: string[] } {
+  const existingLower = new Set(existing.map((s) => s.trim().toLowerCase()));
+  const skills = existing.slice();
+  const addedLower: string[] = [];
+  for (const raw of incoming) {
+    const trimmed = raw.trim();
+    if (!trimmed) continue;
+    const lower = trimmed.toLowerCase();
+    if (existingLower.has(lower)) continue;
+    existingLower.add(lower);
+    skills.push(trimmed);
+    addedLower.push(lower);
   }
-  for (let i = 0; i < resume.projects.length; i++) {
-    const idx = resume.projects[i].bulletPoints.findIndex(
-      (b) => b.bulletid === bulletid,
-    );
-    if (idx !== -1) {
-      return { section: "project", parentIndex: i, bulletIndex: idx };
-    }
-  }
-  return null;
+  return { skills, addedLower };
 }

@@ -12,7 +12,6 @@ import {
   Sparkles,
   Trash2,
   Trophy,
-  Undo2,
   User,
   X,
 } from "lucide-react";
@@ -26,7 +25,7 @@ import {
 } from "react";
 
 import { cn } from "@/lib/utils";
-import type { AtsOverlay } from "@/types/ats";
+import type { AtsHighlights } from "@/types/ats";
 import type { BulletPoint } from "@/types/resume";
 
 import type { ResumeStateController } from "./resume-edit";
@@ -35,6 +34,9 @@ import type { ResumeStateController } from "./resume-edit";
 
 const FIELD =
   "block w-full rounded-md border border-foreground/10 bg-white px-3 py-2 text-sm text-ink outline-none transition-colors placeholder:text-muted focus:border-primary focus:ring-1 focus:ring-primary/30";
+
+const YELLOW_FIELD =
+  "border-accent-yellow bg-accent-yellow/10 focus:border-accent-yellow focus:ring-accent-yellow/30";
 
 type FieldLabelProps = { label?: string };
 
@@ -164,7 +166,6 @@ type BulletListProps = {
   placeholder?: string;
   addLabel?: string;
   rewrittenIds?: Set<string>;
-  onRevert?: (bulletid: string) => void;
 };
 
 function StringChipList({
@@ -172,11 +173,13 @@ function StringChipList({
   onChange,
   placeholder,
   addLabel,
+  highlightedLower,
 }: {
   values: string[];
   onChange: (next: string[]) => void;
   placeholder?: string;
   addLabel?: string;
+  highlightedLower?: Set<string>;
 }) {
   const safe = values.map((v) => (typeof v === "string" ? v : ""));
 
@@ -194,28 +197,38 @@ function StringChipList({
 
   return (
     <div className="flex flex-wrap items-center gap-1.5">
-      {safe.map((v, i) => (
-        <span
-          key={i}
-          className="inline-flex items-center gap-1 rounded-full border border-foreground/10 bg-surface px-2.5 py-1 text-xs text-ink"
-        >
-          <input
-            value={v}
-            onChange={(e) => update(i, e.target.value)}
-            placeholder={placeholder}
-            className="min-w-[3rem] bg-transparent outline-none placeholder:text-muted"
-            style={{ width: `${Math.max(v.length, 4)}ch` }}
-          />
-          <button
-            type="button"
-            onClick={() => remove(i)}
-            className="text-muted transition-colors hover:text-accent-red"
-            aria-label="Remove"
+      {safe.map((v, i) => {
+        const isHighlighted =
+          !!highlightedLower &&
+          highlightedLower.has(v.trim().toLowerCase());
+        return (
+          <span
+            key={i}
+            className={cn(
+              "inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs text-ink",
+              isHighlighted
+                ? "border-accent-yellow bg-accent-yellow/15"
+                : "border-foreground/10 bg-surface",
+            )}
           >
-            <X size={12} />
-          </button>
-        </span>
-      ))}
+            <input
+              value={v}
+              onChange={(e) => update(i, e.target.value)}
+              placeholder={placeholder}
+              className="min-w-[3rem] bg-transparent outline-none placeholder:text-muted"
+              style={{ width: `${Math.max(v.length, 4)}ch` }}
+            />
+            <button
+              type="button"
+              onClick={() => remove(i)}
+              className="text-muted transition-colors hover:text-accent-red"
+              aria-label="Remove"
+            >
+              <X size={12} />
+            </button>
+          </span>
+        );
+      })}
       <button
         type="button"
         onClick={add}
@@ -234,7 +247,6 @@ function BulletList({
   placeholder,
   addLabel,
   rewrittenIds,
-  onRevert,
 }: BulletListProps) {
   const safe = values.map((v) =>
     typeof v === "object" && v ? v : { value: "" }
@@ -283,22 +295,10 @@ function BulletList({
               className={cn(
                 FIELD,
                 "min-h-[64px] flex-1 resize-y leading-relaxed",
-                isRewritten &&
-                  "border-accent-yellow bg-accent-yellow/10 focus:border-accent-yellow focus:ring-accent-yellow/30",
+                isRewritten && YELLOW_FIELD,
               )}
             />
             <div className="mt-2 flex flex-col gap-1">
-              {isRewritten && onRevert && bp.bulletid && (
-                <button
-                  type="button"
-                  onClick={() => onRevert(bp.bulletid!)}
-                  className="rounded p-1 text-accent-gold transition-colors hover:bg-accent-yellow/15"
-                  aria-label="Revert to original"
-                  title="Revert to original"
-                >
-                  <Undo2 size={14} />
-                </button>
-              )}
               <button
                 type="button"
                 onClick={() => remove(i)}
@@ -370,16 +370,20 @@ function AddButton({ label, onClick }: { label: string; onClick: () => void }) {
 const ICON = 14;
 
 type ResumeEditFormProps = ResumeStateController & {
-  overlay?: AtsOverlay;
-  onRevertBullet?: (bulletid: string) => void;
+  highlights?: AtsHighlights;
 };
 
 export function ResumeEditForm(c: ResumeEditFormProps) {
-  const { resume, overlay, onRevertBullet } = c;
+  const { resume, highlights } = c;
   const rewrittenIds = useMemo(
-    () => (overlay ? new Set(Object.keys(overlay.originals)) : undefined),
-    [overlay],
+    () => (highlights ? new Set(highlights.rewrittenBulletIds) : undefined),
+    [highlights],
   );
+  const addedSkillsLower = useMemo(
+    () => (highlights ? new Set(highlights.addedSkills) : undefined),
+    [highlights],
+  );
+  const summaryHighlighted = !!highlights?.summaryChanged;
 
   return (
     <div className="flex flex-col gap-3">
@@ -441,12 +445,17 @@ export function ResumeEditForm(c: ResumeEditFormProps) {
       </Section>
 
       {/* Summary */}
-      <Section title="Summary" icon={<FileText size={ICON} />}>
+      <Section
+        title="Summary"
+        icon={<FileText size={ICON} />}
+        defaultOpen={summaryHighlighted}
+      >
         <Textarea
           value={resume.summary ?? ""}
           onChange={(e) => c.setField("summary", e.target.value || undefined)}
           placeholder="A short professional summary highlighting your strengths and goals."
           rows={4}
+          className={cn(summaryHighlighted && YELLOW_FIELD)}
         />
       </Section>
 
@@ -515,7 +524,11 @@ export function ResumeEditForm(c: ResumeEditFormProps) {
       </Section>
 
       {/* Skills */}
-      <Section title="Skills" icon={<Sparkles size={ICON} />}>
+      <Section
+        title="Skills"
+        icon={<Sparkles size={ICON} />}
+        defaultOpen={!!addedSkillsLower && addedSkillsLower.size > 0}
+      >
         <p className="mb-2 text-xs text-muted">
           Each chip becomes one entry in the comma-separated skills line.
         </p>
@@ -524,6 +537,7 @@ export function ResumeEditForm(c: ResumeEditFormProps) {
           onChange={(skills) => c.setField("skills", skills)}
           placeholder="Skill"
           addLabel="Add skill"
+          highlightedLower={addedSkillsLower}
         />
       </Section>
 
@@ -601,7 +615,6 @@ export function ResumeEditForm(c: ResumeEditFormProps) {
                     c.updateExperience(i, { bulletPoints })
                   }
                   rewrittenIds={rewrittenIds}
-                  onRevert={onRevertBullet}
                 />
               </div>
             </ItemCard>
@@ -665,7 +678,6 @@ export function ResumeEditForm(c: ResumeEditFormProps) {
                     c.updateProject(i, { bulletPoints })
                   }
                   rewrittenIds={rewrittenIds}
-                  onRevert={onRevertBullet}
                 />
               </div>
             </ItemCard>

@@ -4,7 +4,7 @@ import { Mail, MapPin, Phone } from "lucide-react";
 import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
-import type { AtsOverlay } from "@/types/ats";
+import type { AtsHighlights } from "@/types/ats";
 import type {
   AcheivementItem,
   BulletPoint,
@@ -329,10 +329,14 @@ function BlockNode({
   block,
   resume,
   highlightedIds,
+  summaryHighlighted,
+  highlightedSkillsLower,
 }: {
   block: Block;
   resume: ResumeSchema;
   highlightedIds?: Set<string>;
+  summaryHighlighted?: boolean;
+  highlightedSkillsLower?: Set<string>;
 }) {
   switch (block.kind) {
     case "header":
@@ -345,7 +349,12 @@ function BlockNode({
       );
     case "summary":
       return (
-        <div className="pt-0.5 text-[10pt] leading-[1.2] whitespace-pre-wrap">
+        <div
+          className={cn(
+            "pt-0.5 text-[10pt] leading-[1.2] whitespace-pre-wrap",
+            summaryHighlighted && "bg-accent-yellow/30 print:bg-transparent",
+          )}
+        >
           {block.text}
         </div>
       );
@@ -374,7 +383,23 @@ function BlockNode({
     case "skills":
       return (
         <div className="pt-0.5 text-[10pt] leading-[1.2]">
-          {block.skills.join(", ")}
+          {block.skills.map((skill, i) => {
+            const isAdded = !!highlightedSkillsLower?.has(
+              skill.trim().toLowerCase(),
+            );
+            return (
+              <span key={i}>
+                <span
+                  className={cn(
+                    isAdded && "bg-accent-yellow/30 print:bg-transparent",
+                  )}
+                >
+                  {skill}
+                </span>
+                {i < block.skills.length - 1 ? ", " : ""}
+              </span>
+            );
+          })}
         </div>
       );
     case "experience-header": {
@@ -470,16 +495,22 @@ function BlockNode({
 
 export function ResumePreview({
   resume,
-  atsOverlay,
+  highlights,
 }: {
   resume: ResumeSchema;
-  atsOverlay?: AtsOverlay;
+  highlights?: AtsHighlights;
 }) {
   const blocks = useMemo(() => flatten(resume), [resume]);
   const highlightedIds = useMemo(
-    () => (atsOverlay ? new Set(Object.keys(atsOverlay.originals)) : undefined),
-    [atsOverlay],
+    () =>
+      highlights ? new Set(highlights.rewrittenBulletIds) : undefined,
+    [highlights],
   );
+  const highlightedSkillsLower = useMemo(
+    () => (highlights ? new Set(highlights.addedSkills) : undefined),
+    [highlights],
+  );
+  const summaryHighlighted = !!highlights?.summaryChanged;
   const mirrorRefs = useRef<Array<HTMLDivElement | null>>([]);
   const [pages, setPages] = useState<number[][]>(() => [
     blocks.map((_, i) => i),
@@ -529,7 +560,13 @@ export function ResumePreview({
               mirrorRefs.current[i] = el;
             }}
           >
-            <BlockNode block={b} resume={resume} highlightedIds={highlightedIds} />
+            <BlockNode
+              block={b}
+              resume={resume}
+              highlightedIds={highlightedIds}
+              summaryHighlighted={summaryHighlighted}
+              highlightedSkillsLower={highlightedSkillsLower}
+            />
           </div>
         ))}
       </div>
@@ -557,6 +594,8 @@ export function ResumePreview({
                       block={b}
                       resume={resume}
                       highlightedIds={highlightedIds}
+                      summaryHighlighted={summaryHighlighted}
+                      highlightedSkillsLower={highlightedSkillsLower}
                     />
                   </div>
                 );

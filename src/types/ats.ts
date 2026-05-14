@@ -8,13 +8,19 @@ export interface AtsRewrite {
   updatedPoint: string;
 }
 
-export interface AtsResumeResponse {
-  primary: ResumeSchema;
+export interface AtsKeywordsResponse {
   keywords: string[];
+}
+
+export interface AtsRewriteResponse {
+  newResumeId: string;
+  primary: ResumeSchema;
+  summary: string;
   rewrites: AtsRewrite[];
 }
 
-export interface AtsOverlay {
-  keywords: string[];
-  originals: Record<string, string>;
+export interface AtsHighlights {
+  rewrittenBulletIds: string[];
+  summaryChanged: boolean;
+  addedSkills: string[];
 }

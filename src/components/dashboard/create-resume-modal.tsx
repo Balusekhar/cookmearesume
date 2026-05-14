@@ -8,7 +8,6 @@ import {
   Check,
   FileUp,
   Loader2,
-  Sparkles,
   Upload,
   Wand2,
   X,
@@ -17,22 +16,18 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { parsePdf } from "@/lib/parse-pdf";
-import { applyAtsRewrites, ATS_OVERLAY_KEY } from "@/lib/ats-overlay";
-import { ingestParsedResume, isResumeSchemaShape } from "@/lib/resume-ingest";
+import { ingestParsedResume } from "@/lib/resume-ingest";
 import { cn } from "@/lib/utils";
-import type { AtsOverlay, AtsResumeResponse } from "@/types/ats";
 
 const MAX_PDF_BYTES = 10 * 1024 * 1024;
 
-export type CreateStep = "choose" | "scratch" | "jd";
+export type CreateStep = "choose" | "scratch";
 
 type CreateResumeModalProps = {
   step: CreateStep;
   setStep: (step: CreateStep) => void;
   onClose: () => void;
   isPrimary: boolean;
-  jobDescription: string;
-  setJobDescription: (value: string) => void;
 };
 
 export function CreateResumeModal({
@@ -40,8 +35,6 @@ export function CreateResumeModal({
   setStep,
   onClose,
   isPrimary,
-  jobDescription,
-  setJobDescription,
 }: CreateResumeModalProps) {
   useEffect(() => {
     const previous = document.body.style.overflow;
@@ -79,7 +72,6 @@ export function CreateResumeModal({
                 {step === "choose" &&
                   (isPrimary ? "Create primary resume" : "New resume")}
                 {step === "scratch" && "Start from scratch"}
-                {step === "jd" && "Generate from job description"}
               </h3>
               {isPrimary && step === "choose" && (
                 <p className="mt-0.5 text-xs text-muted">
@@ -100,16 +92,13 @@ export function CreateResumeModal({
 
         <div className="p-7">
           {step === "choose" && (
-            <ChooseStep setStep={setStep} isPrimary={isPrimary} />
-          )}
-          {step === "scratch" && <ScratchStep onComplete={onClose} />}
-          {step === "jd" && (
-            <JDStep
-              jobDescription={jobDescription}
-              setJobDescription={setJobDescription}
-              onComplete={onClose}
+            <ChooseStep
+              setStep={setStep}
+              isPrimary={isPrimary}
+              onClose={onClose}
             />
           )}
+          {step === "scratch" && <ScratchStep onComplete={onClose} />}
         </div>
       </div>
     </div>
@@ -119,10 +108,13 @@ export function CreateResumeModal({
 function ChooseStep({
   setStep,
   isPrimary,
+  onClose,
 }: {
   setStep: (step: CreateStep) => void;
   isPrimary: boolean;
+  onClose: () => void;
 }) {
+  const router = useRouter();
   return (
     <div>
       <p className="mb-6 text-sm text-muted">
@@ -141,7 +133,10 @@ function ChooseStep({
           icon={<Wand2 size={18} />}
           title="Generate from JD"
           description="Paste a job description and we'll create a tailored ATS-optimized resume."
-          onClick={() => setStep("jd")}
+          onClick={() => {
+            onClose();
+            router.push("/resume/tailor");
+          }}
           accent
         />
       </div>
@@ -361,137 +356,6 @@ function ScratchStep({ onComplete }: { onComplete: () => void }) {
             <>
               Parse &amp; continue
               <ArrowRight size={14} />
-            </>
-          )}
-        </Button>
-      </div>
-    </div>
-  );
-}
-
-function JDStep({
-  jobDescription,
-  setJobDescription,
-  onComplete,
-}: {
-  jobDescription: string;
-  setJobDescription: (value: string) => void;
-  onComplete: () => void;
-}) {
-  const router = useRouter();
-  const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const canSubmit = jobDescription.trim().length >= 50;
-
-  const handleGenerate = async () => {
-    if (!canSubmit || submitting) return;
-    setSubmitting(true);
-    setError(null);
-    try {
-      const res = await fetch("http://localhost:8787/api/resume/ats-resume", {
-        method: "POST",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ jobDescription }),
-      });
-
-      if (res.status === 404) {
-        toast.error("Set a primary resume first", {
-          description:
-            "Generating from a JD needs a primary resume to tailor.",
-        });
-        setSubmitting(false);
-        return;
-      }
-
-      if (!res.ok) {
-        throw new Error(`ats request failed: ${res.status}`);
-      }
-
-      const json = (await res.json().catch(() => null)) as
-        | AtsResumeResponse
-        | null;
-      if (!json || !isResumeSchemaShape(json.primary)) {
-        throw new Error("invalid ats response");
-      }
-
-      const normalized = ingestParsedResume(json.primary);
-      const { resume: applied, originals } = applyAtsRewrites(
-        normalized,
-        json.rewrites ?? [],
-      );
-
-      sessionStorage.setItem(
-        "cookmearesume:draft",
-        JSON.stringify(applied),
-      );
-      const overlay: AtsOverlay = {
-        keywords: json.keywords ?? [],
-        originals,
-      };
-      sessionStorage.setItem(ATS_OVERLAY_KEY, JSON.stringify(overlay));
-
-      onComplete();
-      router.push("/dashboard/resume/edit");
-    } catch (err) {
-      console.error("[resume] ats generate failed", err);
-      const message = "Couldn't generate — please try again.";
-      setError(message);
-      toast.error(message);
-      setSubmitting(false);
-    }
-  };
-
-  return (
-    <div>
-      <p className="mb-4 text-sm text-muted">
-        Paste the full job description below. We&apos;ll extract requirements
-        and generate a tailored, ATS-optimized resume.
-      </p>
-
-      <textarea
-        value={jobDescription}
-        onChange={(e) => setJobDescription(e.target.value)}
-        placeholder="Paste the job description here…"
-        disabled={submitting}
-        className={cn(
-          "h-48 w-full resize-none rounded-xl border border-border bg-background p-4 text-sm leading-relaxed text-foreground outline-none transition-colors",
-          "placeholder:text-muted focus:border-primary",
-          error && "border-accent-red/60",
-        )}
-      />
-
-      {error && (
-        <p className="mt-3 text-xs font-medium text-accent-red" role="alert">
-          {error}
-        </p>
-      )}
-
-      <div className="mt-4 flex items-center justify-between">
-        <div className="text-xs text-muted">
-          {jobDescription.length > 0
-            ? `${jobDescription.length} characters`
-            : "Tip: paste the full posting for best results"}
-        </div>
-        <Button
-          onClick={handleGenerate}
-          disabled={!canSubmit || submitting}
-          size="sm"
-          className={cn(
-            "gap-1.5 bg-primary text-primary-foreground hover:bg-primary-hover",
-            submitting &&
-              "animate-parsing disabled:opacity-100 disabled:pointer-events-auto disabled:cursor-wait",
-          )}
-        >
-          {submitting ? (
-            <>
-              <Loader2 size={14} className="animate-spin" />
-              Generating…
-            </>
-          ) : (
-            <>
-              <Sparkles size={14} />
-              Generate resume
             </>
           )}
         </Button>
