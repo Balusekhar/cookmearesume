@@ -12,6 +12,7 @@ export interface ResumeSchema {
   email: string;
   phone?: string;
   location?: string;
+  summary?: string;
 
   links: ResumeLinks;
 

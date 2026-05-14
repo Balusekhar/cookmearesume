@@ -162,6 +162,7 @@ export function ingestParsedResume(input: unknown): ResumeSchema {
     email: asString(v.email),
     phone: asOptionalString(v.phone),
     location: asOptionalString(v.location),
+    summary: asOptionalString(v.summary),
     title: asOptionalString(v.title),
     links: ingestLinks(v.links),
     education: ingestEducation(v.education),

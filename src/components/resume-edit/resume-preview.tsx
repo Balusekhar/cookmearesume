@@ -16,15 +16,16 @@ import type {
 } from "@/types/resume";
 
 // A4 = 8.27" × 11.69" at 96 DPI = 793.92 × 1122.24 px
-// Page margins: 0.5" = 48px each side
 const PAGE_WIDTH = "8.27in";
 const PAGE_HEIGHT = "11.69in";
-const PAGE_PADDING = "0.5in";
+const PAGE_PADDING_X = "0.5in";
+const PAGE_PADDING_Y = "0.3in";
 const PAGE_WIDTH_PX = 794;
 const PAGE_HEIGHT_PX = 1122;
-const PAGE_PADDING_PX = 48;
-const PAGE_CONTENT_WIDTH_PX = PAGE_WIDTH_PX - PAGE_PADDING_PX * 2;
-const PAGE_CONTENT_HEIGHT_PX = PAGE_HEIGHT_PX - PAGE_PADDING_PX * 2;
+const PAGE_PADDING_X_PX = 48;
+const PAGE_PADDING_Y_PX = 29;
+const PAGE_CONTENT_WIDTH_PX = PAGE_WIDTH_PX - PAGE_PADDING_X_PX * 2;
+const PAGE_CONTENT_HEIGHT_PX = PAGE_HEIGHT_PX - PAGE_PADDING_Y_PX * 2;
 
 const RESUME_FONT_STYLE: React.CSSProperties = {
   fontFamily: "var(--font-resume-serif), Georgia, 'Times New Roman', serif",
@@ -37,6 +38,7 @@ const RESUME_FONT_STYLE: React.CSSProperties = {
 type Block =
   | { kind: "header" }
   | { kind: "section-title"; label: string }
+  | { kind: "summary"; text: string }
   | { kind: "education"; data: EducationItem }
   | { kind: "skills"; skills: string[] }
   | { kind: "experience-header"; data: ExperienceItem; parentIndex: number }
@@ -56,6 +58,10 @@ type Block =
 function flatten(resume: ResumeSchema): Block[] {
   const blocks: Block[] = [{ kind: "header" }];
 
+  if (resume.summary && resume.summary.trim().length > 0) {
+    blocks.push({ kind: "section-title", label: "Summary" });
+    blocks.push({ kind: "summary", text: resume.summary });
+  }
   if (resume.education.length > 0) {
     blocks.push({ kind: "section-title", label: "Education" });
     for (const e of resume.education) blocks.push({ kind: "education", data: e });
@@ -124,6 +130,8 @@ function blockKey(b: Block, i: number): string {
       return "header";
     case "section-title":
       return `section-${b.label}`;
+    case "summary":
+      return "summary";
     case "education":
       return `edu-${i}`;
     case "skills":
@@ -335,6 +343,12 @@ function BlockNode({
           {block.label}
         </div>
       );
+    case "summary":
+      return (
+        <div className="pt-0.5 text-[10pt] leading-[1.2] whitespace-pre-wrap">
+          {block.text}
+        </div>
+      );
     case "education": {
       const e = block.data;
       const dates = fmtRange(e.startDate, e.endDate);
@@ -530,7 +544,7 @@ export function ResumePreview({
               ...RESUME_FONT_STYLE,
               width: PAGE_WIDTH,
               height: PAGE_HEIGHT,
-              padding: PAGE_PADDING,
+              padding: `${PAGE_PADDING_Y} ${PAGE_PADDING_X}`,
             }}
           >
             <div style={{ width: "100%", height: "100%" }}>

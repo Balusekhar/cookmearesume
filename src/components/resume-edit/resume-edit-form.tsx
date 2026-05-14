@@ -4,6 +4,7 @@ import {
   Award,
   Briefcase,
   ChevronDown,
+  FileText,
   FolderGit2,
   GraduationCap,
   Languages,
@@ -437,6 +438,16 @@ export function ResumeEditForm(c: ResumeEditFormProps) {
             placeholder="https://…"
           />
         </div>
+      </Section>
+
+      {/* Summary */}
+      <Section title="Summary" icon={<FileText size={ICON} />}>
+        <Textarea
+          value={resume.summary ?? ""}
+          onChange={(e) => c.setField("summary", e.target.value || undefined)}
+          placeholder="A short professional summary highlighting your strengths and goals."
+          rows={4}
+        />
       </Section>
 
       {/* Education */}
