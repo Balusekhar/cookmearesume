@@ -15,7 +15,6 @@ type DashboardResume = {
   title: string | null;
   name: string;
   isPrimaryResume: boolean;
-  createdAt: string | Date;
   updatedAt: string | Date;
 };
 
@@ -109,7 +108,7 @@ export default function DashboardPage() {
             {resumes.map((resume) => (
               <button
                 key={resume.id}
-                onClick={() => router.push(`/dashboard/resume/edit?id=${resume.id}`)}
+                onClick={() => router.push(`/resume/${resume.id}/edit`)}
                 className="group relative flex aspect-square flex-col justify-between rounded-xl border border-border bg-white p-6 text-left shadow-sm transition-all hover:-translate-y-1 hover:border-primary hover:shadow-md"
               >
                 <div>
@@ -129,7 +128,7 @@ export default function DashboardPage() {
                   </h3>
                 </div>
                 <div className="text-xs font-medium text-muted">
-                  Created {new Date(resume.createdAt).toLocaleDateString()}
+                  Updated {new Date(resume.updatedAt).toLocaleDateString()}
                 </div>
               </button>
             ))}

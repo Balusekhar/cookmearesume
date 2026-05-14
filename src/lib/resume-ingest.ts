@@ -157,6 +157,7 @@ function ingestAchievements(value: unknown): AcheivementItem[] {
 export function ingestParsedResume(input: unknown): ResumeSchema {
   const v = (input ?? {}) as Record<string, unknown>;
   return {
+    id: asOptionalString(v.id),
     name: asString(v.name),
     email: asString(v.email),
     phone: asOptionalString(v.phone),
@@ -170,21 +171,6 @@ export function ingestParsedResume(input: unknown): ResumeSchema {
     certifications: ingestCertifications(v.certifications),
     achievements: ingestAchievements(v.achievements),
     languages: asStringArray(v.languages),
-  };
-}
-
-export function emptyResume(): ResumeSchema {
-  return {
-    name: "",
-    email: "",
-    links: {},
-    education: [],
-    skills: [],
-    experience: [],
-    projects: [],
-    certifications: [],
-    achievements: [],
-    languages: [],
   };
 }
 

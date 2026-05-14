@@ -4,7 +4,11 @@
       "Bash(npx tsc *)",
       "Bash(npx eslint *)",
       "Bash(npx next *)",
-      "Bash(xargs ls -la)"
+      "Bash(xargs ls -la)",
+      "Bash(mkdir -p /Users/balus/Downloads/cookmearesume/src/app/resume/\\\\[id\\\\]/edit)"
+    ],
+    "additionalDirectories": [
+      "/Users/balus/Downloads/cookmearesume/src/app/resume/[id]"
     ]
   }
 }

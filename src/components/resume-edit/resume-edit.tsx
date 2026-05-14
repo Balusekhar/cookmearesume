@@ -279,15 +279,26 @@ export function ResumeEdit({
       toast.error(message);
       return;
     }
+    const resumeId = controller.resume.id;
+    if (!resumeId) {
+      const message = "Missing resume id — can't save.";
+      setSaveError(message);
+      toast.error(message);
+      return;
+    }
     setSaving(true);
     setSaveError(null);
     try {
-      const res = await fetch("http://localhost:8787/api/resume", {
-        method: "POST",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(controller.resume),
-      });
+      const { id: _id, ...body } = controller.resume;
+      const res = await fetch(
+        `http://localhost:8787/api/resume/${resumeId}`,
+        {
+          method: "PUT",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        },
+      );
       if (!res.ok) {
         throw new Error(`save request failed: ${res.status}`);
       }

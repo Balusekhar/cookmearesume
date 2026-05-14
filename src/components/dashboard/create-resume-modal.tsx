@@ -134,7 +134,7 @@ function ChooseStep({
         <ChoiceCard
           icon={<FileUp size={18} />}
           title="Start from scratch"
-          description="Upload an existing resume to parse, or skip to start with a blank canvas."
+          description="Upload an existing resume and we'll parse it for you."
           onClick={() => setStep("scratch")}
         />
         <ChoiceCard
@@ -237,13 +237,13 @@ function ScratchStep({ onComplete }: { onComplete: () => void }) {
         body: JSON.stringify({ text }),
       });
       const json = (await res.json().catch(() => null)) as
-        | { isResume: boolean; reason?: string; data: unknown }
+        | { isResume: boolean; reason?: string; resume: unknown }
         | null;
       if (!res.ok || !json) {
         throw new Error(`parse request failed: ${res.status}`);
       }
 
-      if (!json.isResume) {
+      if (!json.isResume || !json.resume) {
         toast.error("That doesn't look like a resume", {
           description:
             json.reason ?? "We couldn't recognize this document as a resume.",
@@ -253,13 +253,12 @@ function ScratchStep({ onComplete }: { onComplete: () => void }) {
         return;
       }
 
-      const normalized = ingestParsedResume(json.data);
-      sessionStorage.setItem(
-        "cookmearesume:draft",
-        JSON.stringify(normalized),
-      );
+      const normalized = ingestParsedResume(json.resume);
+      if (!normalized.id) {
+        throw new Error("parse response missing resume id");
+      }
       onComplete();
-      router.push("/dashboard/resume/edit");
+      router.push(`/resume/${normalized.id}/edit`);
     } catch (err) {
       console.error("[resume] pdf parse failed", err);
       setError("Couldn't read this PDF — try another file.");
@@ -270,8 +269,7 @@ function ScratchStep({ onComplete }: { onComplete: () => void }) {
   return (
     <div>
       <p className="mb-4 text-sm text-muted">
-        Upload your existing resume and we&apos;ll parse it for you, or skip
-        ahead to build from a blank canvas.
+        Upload your existing resume and we&apos;ll parse it for you.
       </p>
 
       <label
@@ -343,15 +341,7 @@ function ScratchStep({ onComplete }: { onComplete: () => void }) {
         </p>
       )}
 
-      <div className="mt-6 flex items-center justify-between">
-        <button
-          type="button"
-          onClick={onComplete}
-          disabled={parsing}
-          className="text-sm font-medium text-muted hover:underline disabled:no-underline disabled:opacity-50"
-        >
-          Skip — start with a blank resume
-        </button>
+      <div className="mt-6 flex items-center justify-end">
         <Button
           onClick={handleParse}
           disabled={!file || parsing}
