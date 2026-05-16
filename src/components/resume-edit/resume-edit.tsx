@@ -276,8 +276,8 @@ export function ResumeEdit({
 
   return (
     <div className="flex h-screen flex-col bg-background text-foreground print:block print:h-auto">
-      <header className="z-20 flex shrink-0 items-center justify-between gap-3 border-b border-foreground/10 bg-white px-6 py-3 print:hidden">
-        <div className="flex items-center gap-3">
+      <header className="z-20 flex shrink-0 items-center gap-3 border-b border-foreground/10 bg-white px-6 py-3 print:hidden">
+        <div className="flex flex-1 items-center gap-3">
           <Link
             href={backHref}
             className="inline-flex items-center gap-1.5 rounded-md px-2 py-1.5 text-sm font-medium text-muted transition-colors hover:bg-surface hover:text-ink"
@@ -285,6 +285,8 @@ export function ResumeEdit({
             <ArrowLeft size={14} />
             Back
           </Link>
+        </div>
+        <div className="flex flex-1 items-center justify-center">
           <input
             value={controller.resume.title ?? ""}
             onChange={(e) =>
@@ -292,10 +294,10 @@ export function ResumeEdit({
             }
             placeholder="Untitled resume"
             spellCheck={false}
-            className="w-72 rounded-md border border-transparent bg-transparent px-2 py-1 text-base font-semibold text-ink outline-none transition-colors placeholder:font-normal placeholder:text-muted hover:border-foreground/10 hover:bg-surface focus:border-primary focus:bg-white focus:ring-1 focus:ring-primary/30"
+            className="w-72 rounded-md border border-transparent bg-transparent px-2 py-1 text-center text-base font-semibold text-ink outline-none transition-colors placeholder:font-normal placeholder:text-muted hover:border-foreground/10 hover:bg-surface focus:border-primary focus:bg-white focus:ring-1 focus:ring-primary/30"
           />
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-1 items-center justify-end gap-2">
           {saveError && (
             <span
               role="alert"

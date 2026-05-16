@@ -19,6 +19,7 @@ import type { ResumeSchema } from "@/types/resume";
 
 const KEYWORDS_URL = "http://localhost:8787/api/resume/ats/keywords";
 const REWRITE_URL = "http://localhost:8787/api/resume/ats/rewrite";
+const USER_CONTEXT_MAX = 250;
 
 type Step = "jd" | "keywords" | "editing";
 
@@ -32,6 +33,7 @@ export default function TailorResumePage() {
   const [jobDescription, setJobDescription] = useState("");
   const [keywords, setKeywords] = useState<string[]>([]);
   const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [userContext, setUserContext] = useState("");
   const [tailored, setTailored] = useState<TailorResult | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -88,11 +90,17 @@ export default function TailorResumePage() {
     setSubmitting(true);
     setError(null);
     try {
+      const trimmedContext = userContext.trim();
+      const body: { keywords: string[]; userContext?: string } = {
+        keywords: [...selected],
+      };
+      if (trimmedContext.length > 0) body.userContext = trimmedContext;
+
       const res = await fetch(REWRITE_URL, {
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ keywords: [...selected] }),
+        body: JSON.stringify(body),
       });
 
       if (res.status === 401) {
@@ -212,6 +220,10 @@ export default function TailorResumePage() {
                 else next.add(k);
                 return next;
               })
+            }
+            userContext={userContext}
+            onUserContextChange={(v) =>
+              setUserContext(v.slice(0, USER_CONTEXT_MAX))
             }
             onBack={() => {
               setStep("jd");
@@ -338,6 +350,8 @@ function KeywordsView({
   keywords,
   selected,
   onToggle,
+  userContext,
+  onUserContextChange,
   onBack,
   onSubmit,
   disabled,
@@ -347,6 +361,8 @@ function KeywordsView({
   keywords: string[];
   selected: Set<string>;
   onToggle: (kw: string) => void;
+  userContext: string;
+  onUserContextChange: (v: string) => void;
   onBack: () => void;
   onSubmit: () => void;
   disabled: boolean;
@@ -397,6 +413,31 @@ function KeywordsView({
           })}
         </div>
       )}
+
+      <div className="mt-5">
+        <label
+          htmlFor="user-context"
+          className="mb-1.5 block text-xs font-medium text-stone-dark"
+        >
+          Anything else the AI should know? <span className="text-muted">(optional)</span>
+        </label>
+        <textarea
+          id="user-context"
+          value={userContext}
+          onChange={(e) => onUserContextChange(e.target.value)}
+          maxLength={USER_CONTEXT_MAX}
+          disabled={submitting}
+          rows={2}
+          placeholder="e.g. Lean toward backend bullets; downplay anything frontend. My current role is staff-level."
+          className={cn(
+            "w-full resize-none rounded-lg border border-foreground/10 bg-background p-3 text-sm leading-relaxed text-foreground outline-none transition-colors",
+            "placeholder:text-muted focus:border-primary focus:ring-1 focus:ring-primary/30",
+          )}
+        />
+        <div className="mt-1 text-right text-[11px] text-muted">
+          {userContext.length}/{USER_CONTEXT_MAX}
+        </div>
+      </div>
 
       {error && (
         <p className="mt-3 text-xs font-medium text-accent-red" role="alert">
