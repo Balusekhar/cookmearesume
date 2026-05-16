@@ -9,6 +9,7 @@ import {
   type CreateStep,
 } from "@/components/dashboard/create-resume-modal";
 import { EmptyState } from "@/components/dashboard/empty-state";
+import { Skeleton } from "@/components/ui/skeleton";
 
 type DashboardResume = {
   id: string;
@@ -21,6 +22,7 @@ type DashboardResume = {
 export default function DashboardPage() {
   const router = useRouter();
   const [resumes, setResumes] = useState<DashboardResume[]>([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     fetch("http://localhost:8787/api/resume", {
@@ -34,7 +36,8 @@ export default function DashboardPage() {
           setResumes(data.resumes);
         }
       })
-      .catch((err) => console.error("Failed to fetch resumes:", err));
+      .catch((err) => console.error("Failed to fetch resumes:", err))
+      .finally(() => setLoading(false));
   }, []);
 
   const [modalOpen, setModalOpen] = useState(false);
@@ -69,7 +72,7 @@ export default function DashboardPage() {
               and job hunts.
             </p>
           </div>
-          {hasResumes && (
+          {!loading && hasResumes && (
             <button
               onClick={() => openModal(false)}
               className="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground shadow transition-colors hover:bg-primary/90"
@@ -80,7 +83,28 @@ export default function DashboardPage() {
           )}
         </div>
 
-        {hasResumes ? (
+        {loading ? (
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <div
+                key={i}
+                className="flex aspect-square flex-col justify-between rounded-xl border border-border bg-white p-6 shadow-sm"
+              >
+                <div>
+                  <div className="flex items-start justify-between">
+                    <Skeleton className="h-12 w-12 rounded-xl" />
+                    <Skeleton className="h-5 w-16 rounded-full" />
+                  </div>
+                  <div className="mt-6 space-y-2">
+                    <Skeleton className="h-5 w-3/4" />
+                    <Skeleton className="h-5 w-1/2" />
+                  </div>
+                </div>
+                <Skeleton className="h-3 w-24" />
+              </div>
+            ))}
+          </div>
+        ) : hasResumes ? (
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {!hasPrimary && (
               <div className="col-span-full mb-2 flex items-center justify-between rounded-xl border border-border border-l-[3px] border-l-primary bg-white px-5 py-4 shadow-sm">
