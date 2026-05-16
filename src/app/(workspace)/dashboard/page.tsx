@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { FileText, Plus, Star } from "lucide-react";
 
@@ -10,35 +10,13 @@ import {
 } from "@/components/dashboard/create-resume-modal";
 import { EmptyState } from "@/components/dashboard/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
-
-type DashboardResume = {
-  id: string;
-  title: string | null;
-  name: string;
-  isPrimaryResume: boolean;
-  updatedAt: string | Date;
-};
+import { useResumesQuery } from "@/lib/queries/resumes";
 
 export default function DashboardPage() {
   const router = useRouter();
-  const [resumes, setResumes] = useState<DashboardResume[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    fetch("http://localhost:8787/api/resume", {
-      credentials: "include",
-    })
-      .then((res) => res.json())
-      .then((data) => {
-        if (Array.isArray(data)) {
-          setResumes(data);
-        } else if (data && Array.isArray(data.resumes)) {
-          setResumes(data.resumes);
-        }
-      })
-      .catch((err) => console.error("Failed to fetch resumes:", err))
-      .finally(() => setLoading(false));
-  }, []);
+  const { data, isPending } = useResumesQuery();
+  const resumes = data ?? [];
+  const loading = isPending;
 
   const [modalOpen, setModalOpen] = useState(false);
   const [modalStep, setModalStep] = useState<CreateStep>("choose");

@@ -8,17 +8,16 @@ import { toast } from "sonner";
 import { ResumeEdit } from "@/components/resume-edit/resume-edit";
 import { Button } from "@/components/ui/button";
 import { applyAtsRewrites, mergeSkills } from "@/lib/ats-overlay";
+import {
+  useExtractKeywordsMutation,
+  useGenerateRewriteMutation,
+} from "@/lib/queries/ats";
 import { ingestParsedResume } from "@/lib/resume-ingest";
 import { cn } from "@/lib/utils";
-import type {
-  AtsHighlights,
-  AtsKeywordsResponse,
-  AtsRewriteResponse,
-} from "@/types/ats";
+import type { AtsHighlights } from "@/types/ats";
 import type { ResumeSchema } from "@/types/resume";
+import { isAxiosError } from "axios";
 
-const KEYWORDS_URL = "http://localhost:8787/api/resume/ats/keywords";
-const REWRITE_URL = "http://localhost:8787/api/resume/ats/rewrite";
 const USER_CONTEXT_MAX = 250;
 
 type Step = "jd" | "keywords" | "editing";
@@ -35,139 +34,115 @@ export default function TailorResumePage() {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [userContext, setUserContext] = useState("");
   const [tailored, setTailored] = useState<TailorResult | null>(null);
-  const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const extractMutation = useExtractKeywordsMutation();
+  const rewriteMutation = useGenerateRewriteMutation();
+  const submitting = extractMutation.isPending || rewriteMutation.isPending;
 
   const canSubmitJd = jobDescription.trim().length >= 50;
   const canGenerate = selected.size >= 1;
 
-  const handleExtract = async () => {
+  const handleExtract = () => {
     if (!canSubmitJd || submitting) return;
-    setSubmitting(true);
     setError(null);
-    try {
-      const res = await fetch(KEYWORDS_URL, {
-        method: "POST",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ jobDescription }),
-      });
-
-      if (res.status === 401) {
-        toast.error("Sign in required");
-        setSubmitting(false);
-        return;
-      }
-      if (res.status === 400) {
-        setError("Job description can't be empty.");
-        setSubmitting(false);
-        return;
-      }
-      if (!res.ok) {
-        throw new Error(`keywords request failed: ${res.status}`);
-      }
-
-      const json = (await res.json().catch(() => null)) as
-        | AtsKeywordsResponse
-        | null;
-      if (!json || !Array.isArray(json.keywords)) {
-        throw new Error("invalid keywords response");
-      }
-
-      setKeywords(json.keywords);
-      setSelected(new Set());
-      setStep("keywords");
-      setSubmitting(false);
-    } catch (err) {
-      console.error("[ats] keyword extraction failed", err);
-      toast.error("Failed to extract keywords");
-      setSubmitting(false);
-    }
+    extractMutation.mutate(
+      { jobDescription },
+      {
+        onSuccess: (json) => {
+          if (!Array.isArray(json.keywords)) {
+            toast.error("Failed to extract keywords");
+            return;
+          }
+          setKeywords(json.keywords);
+          setSelected(new Set());
+          setStep("keywords");
+        },
+        onError: (err) => {
+          const status = isAxiosError(err) ? err.response?.status : undefined;
+          if (status === 401) {
+            toast.error("Sign in required");
+            return;
+          }
+          if (status === 400) {
+            setError("Job description can't be empty.");
+            return;
+          }
+          console.error("[ats] keyword extraction failed", err);
+          toast.error("Failed to extract keywords");
+        },
+      },
+    );
   };
 
-  const handleGenerate = async () => {
+  const handleGenerate = () => {
     if (!canGenerate || submitting) return;
-    setSubmitting(true);
     setError(null);
-    try {
-      const trimmedContext = userContext.trim();
-      const body: { keywords: string[]; userContext?: string } = {
+    const trimmedContext = userContext.trim();
+    rewriteMutation.mutate(
+      {
         keywords: [...selected],
-      };
-      if (trimmedContext.length > 0) body.userContext = trimmedContext;
+        userContext: trimmedContext.length > 0 ? trimmedContext : undefined,
+      },
+      {
+        onSuccess: (json) => {
+          if (
+            typeof json.newResumeId !== "string" ||
+            !json.primary ||
+            !Array.isArray(json.rewrites)
+          ) {
+            toast.error("Failed to generate rewrites");
+            return;
+          }
 
-      const res = await fetch(REWRITE_URL, {
-        method: "POST",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-      });
+          const normalized = ingestParsedResume(json.primary);
+          const { resume: withRewrites, rewrittenBulletIds } = applyAtsRewrites(
+            normalized,
+            json.rewrites,
+          );
+          const { skills, addedLower } = mergeSkills(withRewrites.skills, [
+            ...selected,
+          ]);
+          const finalResume: ResumeSchema = {
+            ...withRewrites,
+            id: json.newResumeId,
+            summary: json.summary,
+            skills,
+          };
 
-      if (res.status === 401) {
-        toast.error("Sign in required");
-        setSubmitting(false);
-        return;
-      }
-      if (res.status === 400) {
-        setError("Pick at least one keyword.");
-        setSubmitting(false);
-        return;
-      }
-      if (res.status === 404) {
-        toast.error("Set a primary resume first", {
-          description:
-            "Generating a tailored resume needs a primary resume to start from.",
-        });
-        setSubmitting(false);
-        return;
-      }
-      if (!res.ok) {
-        throw new Error(`rewrite request failed: ${res.status}`);
-      }
-
-      const json = (await res.json().catch(() => null)) as
-        | AtsRewriteResponse
-        | null;
-      if (
-        !json ||
-        typeof json.newResumeId !== "string" ||
-        !json.primary ||
-        !Array.isArray(json.rewrites)
-      ) {
-        throw new Error("invalid rewrite response");
-      }
-
-      const normalized = ingestParsedResume(json.primary);
-      const { resume: withRewrites, rewrittenBulletIds } = applyAtsRewrites(
-        normalized,
-        json.rewrites,
-      );
-      const { skills, addedLower } = mergeSkills(
-        withRewrites.skills,
-        [...selected],
-      );
-      const finalResume: ResumeSchema = {
-        ...withRewrites,
-        id: json.newResumeId,
-        summary: json.summary,
-        skills,
-      };
-
-      setTailored({
-        resume: finalResume,
-        highlights: {
-          rewrittenBulletIds,
-          summaryChanged: typeof json.summary === "string" && json.summary.length > 0,
-          addedSkills: addedLower,
+          setTailored({
+            resume: finalResume,
+            highlights: {
+              rewrittenBulletIds,
+              summaryChanged:
+                typeof json.summary === "string" && json.summary.length > 0,
+              addedSkills: addedLower,
+            },
+          });
+          setStep("editing");
         },
-      });
-      setStep("editing");
-      setSubmitting(false);
-    } catch (err) {
-      console.error("[ats] rewrite failed", err);
-      toast.error("Failed to generate rewrites");
-      setSubmitting(false);
-    }
+        onError: (err) => {
+          const status = isAxiosError(err) ? err.response?.status : undefined;
+          if (status === 401) {
+            toast.error("Sign in required");
+            return;
+          }
+          if (status === 400) {
+            setError("Pick at least one keyword.");
+            return;
+          }
+          if (status === 404) {
+            toast.error("Set a primary resume first", {
+              description:
+                "Generating a tailored resume needs a primary resume to start from.",
+            });
+            return;
+          }
+          console.error("[ats] rewrite failed", err);
+          toast.error("Failed to generate rewrites");
+        },
+      },
+    );
   };
 
   if (step === "editing" && tailored) {

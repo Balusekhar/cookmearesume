@@ -14,7 +14,7 @@ type SidebarItem = {
 };
 
 const ITEMS: SidebarItem[] = [
-  { label: "Home", href: "/", icon: Home },
+  { label: "Home", href: "/home", icon: Home },
   { label: "Resumes", href: "/dashboard", icon: FileText },
   { label: "Cover letter", href: "/cover-letter", icon: Mail },
 ];
@@ -24,7 +24,6 @@ export function Sidebar() {
   const [collapsed, setCollapsed] = React.useState(false);
 
   const isActive = (href: string) => {
-    if (href === "/") return pathname === "/";
     return pathname === href || pathname.startsWith(`${href}/`);
   };
 

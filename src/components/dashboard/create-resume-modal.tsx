@@ -16,6 +16,7 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { parsePdf } from "@/lib/parse-pdf";
+import { useParseResumeMutation } from "@/lib/queries/resumes";
 import { ingestParsedResume } from "@/lib/resume-ingest";
 import { cn } from "@/lib/utils";
 
@@ -195,10 +196,11 @@ function ChoiceCard({
 
 function ScratchStep({ onComplete }: { onComplete: () => void }) {
   const router = useRouter();
+  const parseMutation = useParseResumeMutation();
   const [dragging, setDragging] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [parsing, setParsing] = useState(false);
+  const parsing = parseMutation.isPending;
 
   const pickFile = (candidate: File | undefined) => {
     if (!candidate) return;
@@ -221,22 +223,10 @@ function ScratchStep({ onComplete }: { onComplete: () => void }) {
 
   const handleParse = async () => {
     if (!file || parsing) return;
-    setParsing(true);
     setError(null);
     try {
       const { text } = await parsePdf(file);
-      const res = await fetch("http://localhost:8787/api/resume/parse", {
-        method: "POST",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text }),
-      });
-      const json = (await res.json().catch(() => null)) as
-        | { isResume: boolean; reason?: string; resume: unknown }
-        | null;
-      if (!res.ok || !json) {
-        throw new Error(`parse request failed: ${res.status}`);
-      }
+      const json = await parseMutation.mutateAsync({ text });
 
       if (!json.isResume || !json.resume) {
         toast.error("That doesn't look like a resume", {
@@ -244,7 +234,6 @@ function ScratchStep({ onComplete }: { onComplete: () => void }) {
             json.reason ?? "We couldn't recognize this document as a resume.",
         });
         setFile(null);
-        setParsing(false);
         return;
       }
 
@@ -257,7 +246,6 @@ function ScratchStep({ onComplete }: { onComplete: () => void }) {
     } catch (err) {
       console.error("[resume] pdf parse failed", err);
       setError("Couldn't read this PDF — try another file.");
-      setParsing(false);
     }
   };
 

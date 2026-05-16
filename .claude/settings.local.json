@@ -8,7 +8,9 @@
       "Bash(mkdir -p /Users/balus/Downloads/cookmearesume/src/app/resume/\\\\[id\\\\]/edit)",
       "Bash(git show *)",
       "Bash(echo \"---exit: $?\")",
-      "Bash(echo \"exit: $?\")"
+      "Bash(echo \"exit: $?\")",
+      "Bash(npm install *)",
+      "Bash(echo \"exit=$?\")"
     ],
     "additionalDirectories": [
       "/Users/balus/Downloads/cookmearesume/src/app/resume/[id]"

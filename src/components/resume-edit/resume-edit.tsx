@@ -7,6 +7,7 @@ import { useCallback, useState } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { useSaveResumeMutation } from "@/lib/queries/resumes";
 import type { AtsHighlights } from "@/types/ats";
 import type {
   AcheivementItem,
@@ -228,10 +229,11 @@ export function ResumeEdit({
 }: Props) {
   const controller = useResume(initialResume);
   const router = useRouter();
-  const [saving, setSaving] = useState(false);
+  const saveMutation = useSaveResumeMutation();
+  const saving = saveMutation.isPending;
   const [saveError, setSaveError] = useState<string | null>(null);
 
-  const handleSave = async () => {
+  const handleSave = () => {
     if (saving) return;
     if (!controller.resume.title?.trim()) {
       const message = "Add a name to your resume";
@@ -246,32 +248,24 @@ export function ResumeEdit({
       toast.error(message);
       return;
     }
-    setSaving(true);
     setSaveError(null);
-    try {
-      const { id: _id, ...body } = controller.resume;
-      void _id;
-      const res = await fetch(
-        `http://localhost:8787/api/resume/${resumeId}`,
-        {
-          method: "PUT",
-          credentials: "include",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(body),
+    const { id: _id, ...body } = controller.resume;
+    void _id;
+    saveMutation.mutate(
+      { id: resumeId, body },
+      {
+        onSuccess: () => {
+          toast.success("Resume saved");
+          router.push("/dashboard");
         },
-      );
-      if (!res.ok) {
-        throw new Error(`save request failed: ${res.status}`);
-      }
-      toast.success("Resume saved");
-      router.push("/dashboard");
-    } catch (err) {
-      console.error("[resume] save failed", err);
-      const message = "Couldn't save your resume — please try again.";
-      setSaveError(message);
-      toast.error(message);
-      setSaving(false);
-    }
+        onError: (err) => {
+          console.error("[resume] save failed", err);
+          const message = "Couldn't save your resume — please try again.";
+          setSaveError(message);
+          toast.error(message);
+        },
+      },
+    );
   };
 
   return (
