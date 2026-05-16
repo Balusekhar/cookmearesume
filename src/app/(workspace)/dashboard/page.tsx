@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { FileText, Plus, Star } from "lucide-react";
+import { FileText, Plus, Sparkles, Star } from "lucide-react";
 
 import {
   CreateResumeModal,
@@ -123,9 +123,17 @@ export default function DashboardPage() {
                       </span>
                     )}
                   </div>
-                  <h3 className="mt-6 text-lg font-semibold leading-tight text-foreground line-clamp-3">
+                  <h3 className="mt-6 text-lg font-semibold leading-tight text-foreground line-clamp-2">
                     {resume.title || resume.name || "Untitled Resume"}
                   </h3>
+                  {!resume.isPrimaryResume && (resume.company || resume.jobTitle) && (
+                    <div className="mt-2 flex items-center gap-1.5 text-xs text-muted line-clamp-1">
+                      <Sparkles size={11} className="shrink-0 text-accent-gold" />
+                      <span className="truncate">
+                        Tailored for {[resume.company, resume.jobTitle].filter(Boolean).join(" · ")}
+                      </span>
+                    </div>
+                  )}
                 </div>
                 <div className="text-xs font-medium text-muted">
                   Updated {new Date(resume.updatedAt).toLocaleDateString()}

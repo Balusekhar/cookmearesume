@@ -11,6 +11,8 @@ export type DashboardResume = {
   name: string;
   isPrimaryResume: boolean;
   updatedAt: string | Date;
+  company?: string | null;
+  jobTitle?: string | null;
 };
 
 export function useResumesQuery() {

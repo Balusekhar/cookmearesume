@@ -19,6 +19,7 @@ import type { ResumeSchema } from "@/types/resume";
 import { isAxiosError } from "axios";
 
 const USER_CONTEXT_MAX = 250;
+const TARGET_FIELD_MAX = 200;
 
 type Step = "jd" | "keywords" | "editing";
 
@@ -33,6 +34,8 @@ export default function TailorResumePage() {
   const [keywords, setKeywords] = useState<string[]>([]);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [userContext, setUserContext] = useState("");
+  const [company, setCompany] = useState("");
+  const [jobTitle, setJobTitle] = useState("");
   const [tailored, setTailored] = useState<TailorResult | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -79,10 +82,14 @@ export default function TailorResumePage() {
     if (!canGenerate || submitting) return;
     setError(null);
     const trimmedContext = userContext.trim();
+    const trimmedCompany = company.trim();
+    const trimmedJobTitle = jobTitle.trim();
     rewriteMutation.mutate(
       {
         keywords: [...selected],
         userContext: trimmedContext.length > 0 ? trimmedContext : undefined,
+        company: trimmedCompany.length > 0 ? trimmedCompany : undefined,
+        jobTitle: trimmedJobTitle.length > 0 ? trimmedJobTitle : undefined,
       },
       {
         onSuccess: (json) => {
@@ -200,6 +207,10 @@ export default function TailorResumePage() {
             onUserContextChange={(v) =>
               setUserContext(v.slice(0, USER_CONTEXT_MAX))
             }
+            company={company}
+            onCompanyChange={(v) => setCompany(v.slice(0, TARGET_FIELD_MAX))}
+            jobTitle={jobTitle}
+            onJobTitleChange={(v) => setJobTitle(v.slice(0, TARGET_FIELD_MAX))}
             onBack={() => {
               setStep("jd");
               setError(null);
@@ -327,6 +338,10 @@ function KeywordsView({
   onToggle,
   userContext,
   onUserContextChange,
+  company,
+  onCompanyChange,
+  jobTitle,
+  onJobTitleChange,
   onBack,
   onSubmit,
   disabled,
@@ -338,6 +353,10 @@ function KeywordsView({
   onToggle: (kw: string) => void;
   userContext: string;
   onUserContextChange: (v: string) => void;
+  company: string;
+  onCompanyChange: (v: string) => void;
+  jobTitle: string;
+  onJobTitleChange: (v: string) => void;
   onBack: () => void;
   onSubmit: () => void;
   disabled: boolean;
@@ -389,7 +408,52 @@ function KeywordsView({
         </div>
       )}
 
-      <div className="mt-5">
+      <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div>
+          <label
+            htmlFor="target-company"
+            className="mb-1.5 block text-xs font-medium text-stone-dark"
+          >
+            Company <span className="text-muted">(optional)</span>
+          </label>
+          <input
+            id="target-company"
+            type="text"
+            value={company}
+            onChange={(e) => onCompanyChange(e.target.value)}
+            maxLength={TARGET_FIELD_MAX}
+            disabled={submitting}
+            placeholder="e.g. Acme Corp"
+            className={cn(
+              "w-full rounded-lg border border-foreground/10 bg-background px-3 py-2 text-sm text-foreground outline-none transition-colors",
+              "placeholder:text-muted focus:border-primary focus:ring-1 focus:ring-primary/30",
+            )}
+          />
+        </div>
+        <div>
+          <label
+            htmlFor="target-job-title"
+            className="mb-1.5 block text-xs font-medium text-stone-dark"
+          >
+            Job title <span className="text-muted">(optional)</span>
+          </label>
+          <input
+            id="target-job-title"
+            type="text"
+            value={jobTitle}
+            onChange={(e) => onJobTitleChange(e.target.value)}
+            maxLength={TARGET_FIELD_MAX}
+            disabled={submitting}
+            placeholder="e.g. Senior Backend Engineer"
+            className={cn(
+              "w-full rounded-lg border border-foreground/10 bg-background px-3 py-2 text-sm text-foreground outline-none transition-colors",
+              "placeholder:text-muted focus:border-primary focus:ring-1 focus:ring-primary/30",
+            )}
+          />
+        </div>
+      </div>
+
+      <div className="mt-4">
         <label
           htmlFor="user-context"
           className="mb-1.5 block text-xs font-medium text-stone-dark"

@@ -22,12 +22,23 @@ export function useGenerateRewriteMutation() {
     mutationFn: async ({
       keywords,
       userContext,
+      company,
+      jobTitle,
     }: {
       keywords: string[];
       userContext?: string;
+      company?: string;
+      jobTitle?: string;
     }) => {
-      const body: { keywords: string[]; userContext?: string } = { keywords };
+      const body: {
+        keywords: string[];
+        userContext?: string;
+        company?: string;
+        jobTitle?: string;
+      } = { keywords };
       if (userContext && userContext.length > 0) body.userContext = userContext;
+      if (company && company.length > 0) body.company = company;
+      if (jobTitle && jobTitle.length > 0) body.jobTitle = jobTitle;
       const { data } = await api.post<AtsRewriteResponse>(
         "/api/resume/ats/rewrite",
         body,
