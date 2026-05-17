@@ -1,10 +1,22 @@
 "use client";
 
 import * as React from "react";
+import Image from "next/image";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { FileText, Home, Mail, PanelLeftClose, PanelLeft } from "lucide-react";
+import { usePathname, useRouter } from "next/navigation";
+import {
+  ChevronsUpDown,
+  FileText,
+  Home,
+  LogOut,
+  Mail,
+  PanelLeft,
+  PanelLeftClose,
+  ScanSearch,
+  Settings,
+} from "lucide-react";
 
+import { authClient } from "@/lib/auth-client";
 import { cn } from "@/lib/utils";
 
 type SidebarItem = {
@@ -17,6 +29,7 @@ const ITEMS: SidebarItem[] = [
   { label: "Home", href: "/home", icon: Home },
   { label: "Resumes", href: "/dashboard", icon: FileText },
   { label: "Cover letter", href: "/cover-letter", icon: Mail },
+  { label: "Keyword scanner", href: "/keyword-scanner", icon: ScanSearch },
 ];
 
 export function Sidebar() {
@@ -97,6 +110,151 @@ export function Sidebar() {
           })}
         </ul>
       </nav>
+
+      <UserMenu collapsed={collapsed} />
     </aside>
+  );
+}
+
+function UserMenu({ collapsed }: { collapsed: boolean }) {
+  const router = useRouter();
+  const { data: session, isPending } = authClient.useSession();
+  const [open, setOpen] = React.useState(false);
+  const [signingOut, setSigningOut] = React.useState(false);
+  const containerRef = React.useRef<HTMLDivElement>(null);
+
+  React.useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (e: PointerEvent) => {
+      if (!containerRef.current?.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  const handleSignOut = async () => {
+    if (signingOut) return;
+    setSigningOut(true);
+    await authClient.signOut({
+      fetchOptions: {
+        onSuccess: () => {
+          router.push("/");
+        },
+      },
+    });
+    setSigningOut(false);
+    setOpen(false);
+  };
+
+  if (isPending) {
+    return (
+      <div
+        className={cn(
+          "border-t border-border p-2",
+          collapsed ? "flex justify-center" : "",
+        )}
+      >
+        <div
+          className={cn(
+            "flex items-center gap-3 rounded-md",
+            collapsed ? "h-10 w-10 justify-center" : "h-12 w-full px-2",
+          )}
+        >
+          <div className="h-8 w-8 shrink-0 animate-pulse rounded-full bg-background" />
+          {!collapsed && (
+            <div className="h-3 flex-1 animate-pulse rounded bg-background" />
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  if (!session?.user) return null;
+
+  const { user } = session;
+  const name = user.name?.trim() || user.email || "Account";
+  const initial = name.charAt(0).toUpperCase();
+
+  return (
+    <div ref={containerRef} className="relative border-t border-border p-2">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        title={collapsed ? name : undefined}
+        className={cn(
+          "flex w-full items-center gap-3 rounded-md text-sm font-medium text-foreground transition-colors hover:bg-background",
+          collapsed ? "h-10 justify-center px-0" : "h-12 px-2",
+        )}
+      >
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary text-xs font-semibold text-primary-foreground">
+          {user.image ? (
+            <Image
+              src={user.image}
+              alt={name}
+              width={32}
+              height={32}
+              className="h-full w-full object-cover"
+              unoptimized
+            />
+          ) : (
+            initial
+          )}
+        </span>
+        {!collapsed && (
+          <>
+            <span className="flex min-w-0 flex-1 flex-col text-left">
+              <span className="truncate text-sm font-medium">{name}</span>
+              {user.email && (
+                <span className="truncate text-xs text-muted">
+                  {user.email}
+                </span>
+              )}
+            </span>
+            <ChevronsUpDown size={14} className="shrink-0 text-muted" />
+          </>
+        )}
+      </button>
+
+      {open && (
+        <div
+          role="menu"
+          className={cn(
+            "absolute bottom-full z-40 mb-2 overflow-hidden rounded-md border border-border bg-white shadow-lg",
+            collapsed ? "left-full ml-2 w-48" : "left-2 right-2",
+          )}
+        >
+          <Link
+            href="/settings"
+            role="menuitem"
+            onClick={() => setOpen(false)}
+            className="flex items-center gap-2 px-3 py-2 text-sm text-foreground transition-colors hover:bg-surface"
+          >
+            <Settings size={14} className="text-muted" />
+            Settings
+          </Link>
+          <button
+            type="button"
+            role="menuitem"
+            onClick={handleSignOut}
+            disabled={signingOut}
+            className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-foreground transition-colors hover:bg-surface disabled:opacity-60"
+          >
+            <LogOut size={14} className="text-muted" />
+            {signingOut ? "Signing out…" : "Logout"}
+          </button>
+        </div>
+      )}
+    </div>
   );
 }
