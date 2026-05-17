@@ -127,7 +127,7 @@ function ChooseStep({
         <ChoiceCard
           icon={<FileUp size={18} />}
           title="Start from scratch"
-          description="Upload an existing resume and we'll parse it for you."
+          description="Upload an existing resume and we'll parse it for you. Can take upto a minute"
           onClick={() => setStep("scratch")}
         />
         <ChoiceCard
@@ -252,7 +252,7 @@ function ScratchStep({ onComplete }: { onComplete: () => void }) {
   return (
     <div>
       <p className="mb-4 text-sm text-muted">
-        Upload your existing resume and we&apos;ll parse it for you.
+        Upload your existing resume and we&apos;ll parse it for you. Can Take upto a minute.
       </p>
 
       <label

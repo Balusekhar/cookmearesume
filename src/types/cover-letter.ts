@@ -3,6 +3,7 @@ export type CoverLetterGenerateInput = {
   resumeId: string;
   company?: string;
   jobTitle?: string;
+  userContext?: string;
 };
 
 export type CoverLetterGenerateResponse = {
@@ -10,6 +11,7 @@ export type CoverLetterGenerateResponse = {
   title: string;
   company: string | null;
   jobTitle: string | null;
+  userContext: string | null;
   paragraphs: string[];
 };
 
@@ -26,6 +28,7 @@ export type CoverLetterRecord = {
   company: string | null;
   jobTitle: string | null;
   jobDescription: string | null;
+  userContext: string | null;
   content: { paragraphs: string[] } | null;
   createdAt: string;
   updatedAt: string;
@@ -38,5 +41,6 @@ export type CoverLetterSaveBody = {
   phone?: string | null;
   location?: string | null;
   todayDate?: string | null;
+  userContext?: string | null;
   content?: { paragraphs: string[] } | null;
 };

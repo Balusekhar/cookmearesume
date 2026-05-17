@@ -34,6 +34,7 @@ export function useGenerateCoverLetterMutation() {
         company: data.company,
         jobTitle: data.jobTitle,
         jobDescription: null,
+        userContext: data.userContext,
         content: { paragraphs: data.paragraphs },
         createdAt: now,
         updatedAt: now,

@@ -25,7 +25,12 @@ export default function NewCoverLetterPage() {
   const [jobDescription, setJobDescription] = useState("");
   const [company, setCompany] = useState("");
   const [jobTitle, setJobTitle] = useState("");
+  const [userContext, setUserContext] = useState("");
   const [error, setError] = useState<string | null>(null);
+
+  const USER_CONTEXT_MAX = 300;
+  const userContextLength = userContext.length;
+  const userContextOverLimit = userContextLength > USER_CONTEXT_MAX;
 
   const defaultResumeId = useMemo(() => {
     if (resumes.length === 0) return "";
@@ -43,8 +48,12 @@ export default function NewCoverLetterPage() {
   const submitting = generateMutation.isPending;
   const trimmedJd = jobDescription.trim();
   const canSubmit = useMemo(
-    () => trimmedJd.length >= 1 && resumeId.length > 0 && !submitting,
-    [trimmedJd, resumeId, submitting],
+    () =>
+      trimmedJd.length >= 1 &&
+      resumeId.length > 0 &&
+      !userContextOverLimit &&
+      !submitting,
+    [trimmedJd, resumeId, userContextOverLimit, submitting],
   );
 
   const handleGenerate = () => {
@@ -52,12 +61,16 @@ export default function NewCoverLetterPage() {
     setError(null);
     const trimmedCompany = company.trim();
     const trimmedJobTitle = jobTitle.trim();
+    const trimmedUserContext = userContext.trim();
     generateMutation.mutate(
       {
         jobDescription: trimmedJd,
         resumeId,
         ...(trimmedCompany.length > 0 ? { company: trimmedCompany } : {}),
         ...(trimmedJobTitle.length > 0 ? { jobTitle: trimmedJobTitle } : {}),
+        ...(trimmedUserContext.length > 0
+          ? { userContext: trimmedUserContext }
+          : {}),
       },
       {
         onSuccess: (data) => {
@@ -233,6 +246,39 @@ export default function NewCoverLetterPage() {
                   "h-64 w-full resize-y rounded-xl border border-foreground/10 bg-white p-4 text-sm leading-relaxed text-ink outline-none transition-colors",
                   "placeholder:text-muted focus:border-primary focus:ring-1 focus:ring-primary/30",
                   error && "border-accent-red/60",
+                )}
+              />
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <div className="flex items-center justify-between">
+                <label
+                  htmlFor="user-context"
+                  className="text-xs font-medium text-stone-dark"
+                >
+                  Extra context{" "}
+                  <span className="text-muted">(optional)</span>
+                </label>
+                <span
+                  className={cn(
+                    "text-xs",
+                    userContextOverLimit ? "text-accent-red" : "text-muted",
+                  )}
+                >
+                  {userContextLength}/{USER_CONTEXT_MAX}
+                </span>
+              </div>
+              <textarea
+                id="user-context"
+                value={userContext}
+                onChange={(e) => setUserContext(e.target.value)}
+                placeholder="About the company, vision and mission.."
+                disabled={submitting}
+                maxLength={USER_CONTEXT_MAX}
+                className={cn(
+                  "h-24 w-full resize-y rounded-xl border border-foreground/10 bg-white p-4 text-sm leading-relaxed text-ink outline-none transition-colors",
+                  "placeholder:text-muted focus:border-primary focus:ring-1 focus:ring-primary/30",
+                  userContextOverLimit && "border-accent-red/60",
                 )}
               />
             </div>
