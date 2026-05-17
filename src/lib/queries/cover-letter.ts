@@ -70,6 +70,22 @@ export function useCoverLetterQuery(id: string) {
   });
 }
 
+export function useDeleteCoverLetterMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { data } = await api.delete<{ id: string }>(
+        `/api/cover-letter/${id}`,
+      );
+      return data;
+    },
+    onSuccess: (_data, id) => {
+      qc.removeQueries({ queryKey: coverLetterKeys.detail(id) });
+      qc.invalidateQueries({ queryKey: coverLetterKeys.lists() });
+    },
+  });
+}
+
 export function useSaveCoverLetterMutation() {
   const qc = useQueryClient();
   return useMutation({

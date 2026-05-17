@@ -61,6 +61,41 @@ export function useSaveResumeMutation() {
   });
 }
 
+type DeleteResumeResponse = {
+  id: string;
+  newPrimaryId: string | null;
+};
+
+export function useDeleteResumeMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { data } = await api.delete<DeleteResumeResponse>(
+        `/api/resume/${id}`,
+      );
+      return data;
+    },
+    onSuccess: (_data, id) => {
+      qc.removeQueries({ queryKey: resumeKeys.detail(id) });
+      qc.invalidateQueries({ queryKey: resumeKeys.lists() });
+    },
+  });
+}
+
+export function useSetPrimaryResumeMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { data } = await api.post<unknown>(`/api/resume/${id}/primary`);
+      return data;
+    },
+    onSuccess: (_data, id) => {
+      qc.invalidateQueries({ queryKey: resumeKeys.lists() });
+      qc.invalidateQueries({ queryKey: resumeKeys.detail(id) });
+    },
+  });
+}
+
 type ParseResumeResponse = {
   isResume: boolean;
   reason?: string;

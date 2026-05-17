@@ -1,15 +1,51 @@
 "use client";
 
-import { Briefcase, Building2, Mail, Plus, Sparkles } from "lucide-react";
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { Briefcase, Building2, Mail, Plus, Sparkles, Trash2 } from "lucide-react";
 import Link from "next/link";
+import { toast } from "sonner";
 
+import { CardMenu } from "@/components/ui/card-menu";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useCoverLettersQuery } from "@/lib/queries/cover-letter";
+import {
+  useCoverLettersQuery,
+  useDeleteCoverLetterMutation,
+} from "@/lib/queries/cover-letter";
 
 export default function CoverLetterPage() {
+  const router = useRouter();
   const { data, isPending, isError } = useCoverLettersQuery();
   const coverLetters = data ?? [];
   const hasAny = coverLetters.length > 0;
+
+  const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
+  const deleteCoverLetter = useDeleteCoverLetterMutation();
+  const pendingDelete =
+    coverLetters.find((cl) => cl.id === pendingDeleteId) ?? null;
+  const pendingTitle =
+    pendingDelete?.title?.trim() ||
+    [pendingDelete?.company, pendingDelete?.jobTitle]
+      .filter(Boolean)
+      .join(" · ") ||
+    "this cover letter";
+
+  const handleConfirmDelete = () => {
+    if (!pendingDelete) return;
+    const label = pendingTitle;
+    deleteCoverLetter.mutate(pendingDelete.id, {
+      onSuccess: () => {
+        setPendingDeleteId(null);
+        toast.success(
+          label === "this cover letter"
+            ? "Cover letter deleted."
+            : `Deleted "${label}".`,
+        );
+      },
+      onError: () => toast.error("Couldn't delete this cover letter."),
+    });
+  };
 
   return (
     <div className="flex min-h-screen w-full flex-col bg-background text-foreground">
@@ -68,15 +104,37 @@ export default function CoverLetterPage() {
                 cl.title?.trim() ||
                 [cl.company, cl.jobTitle].filter(Boolean).join(" · ") ||
                 "Untitled cover letter";
+              const goto = () => router.push(`/cover-letter/${cl.id}/edit`);
               return (
-                <Link
+                <div
                   key={cl.id}
-                  href={`/cover-letter/${cl.id}/edit`}
-                  className="group relative flex aspect-square flex-col justify-between rounded-xl border border-border bg-white p-6 text-left shadow-sm transition-all hover:-translate-y-1 hover:border-primary hover:shadow-md"
+                  role="button"
+                  tabIndex={0}
+                  onClick={goto}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      goto();
+                    }
+                  }}
+                  className="group relative flex aspect-square cursor-pointer flex-col justify-between rounded-xl border border-border bg-white p-6 text-left shadow-sm transition-all hover:-translate-y-1 hover:border-primary hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                 >
                   <div>
-                    <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-surface text-stone-dark transition-colors group-hover:bg-primary/10 group-hover:text-primary">
-                      <Mail size={24} />
+                    <div className="flex items-start justify-between">
+                      <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-surface text-stone-dark transition-colors group-hover:bg-primary/10 group-hover:text-primary">
+                        <Mail size={24} />
+                      </div>
+                      <CardMenu
+                        ariaLabel={`Actions for ${displayTitle}`}
+                        items={[
+                          {
+                            label: "Delete",
+                            icon: <Trash2 size={14} />,
+                            destructive: true,
+                            onSelect: () => setPendingDeleteId(cl.id),
+                          },
+                        ]}
+                      />
                     </div>
                     <h3 className="mt-6 line-clamp-2 text-lg font-semibold leading-tight text-foreground">
                       {displayTitle}
@@ -105,7 +163,7 @@ export default function CoverLetterPage() {
                   <div className="text-xs font-medium text-muted">
                     Updated {new Date(cl.updatedAt).toLocaleDateString()}
                   </div>
-                </Link>
+                </div>
               );
             })}
 
@@ -141,6 +199,19 @@ export default function CoverLetterPage() {
           </div>
         )}
       </main>
+
+      <ConfirmDialog
+        open={Boolean(pendingDelete)}
+        title="Delete this cover letter?"
+        description={`"${pendingTitle}" will be permanently removed. This can't be undone.`}
+        confirmLabel="Delete"
+        destructive
+        loading={deleteCoverLetter.isPending}
+        onConfirm={handleConfirmDelete}
+        onCancel={() => {
+          if (!deleteCoverLetter.isPending) setPendingDeleteId(null);
+        }}
+      />
     </div>
   );
 }

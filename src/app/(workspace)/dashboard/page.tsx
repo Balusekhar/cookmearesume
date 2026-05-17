@@ -2,15 +2,22 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { FileText, Plus, Sparkles, Star } from "lucide-react";
+import { FileText, Plus, Sparkles, Star, Trash2 } from "lucide-react";
+import { toast } from "sonner";
 
 import {
   CreateResumeModal,
   type CreateStep,
 } from "@/components/dashboard/create-resume-modal";
 import { EmptyState } from "@/components/dashboard/empty-state";
+import { CardMenu } from "@/components/ui/card-menu";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useResumesQuery } from "@/lib/queries/resumes";
+import {
+  useDeleteResumeMutation,
+  useResumesQuery,
+  useSetPrimaryResumeMutation,
+} from "@/lib/queries/resumes";
 
 export default function DashboardPage() {
   const router = useRouter();
@@ -21,9 +28,14 @@ export default function DashboardPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [modalStep, setModalStep] = useState<CreateStep>("choose");
   const [isPrimaryFlow, setIsPrimaryFlow] = useState(false);
+  const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
+
+  const deleteResume = useDeleteResumeMutation();
+  const setPrimary = useSetPrimaryResumeMutation();
 
   const hasResumes = resumes.length > 0;
   const hasPrimary = resumes.some((r) => r.isPrimaryResume);
+  const pendingDelete = resumes.find((r) => r.id === pendingDeleteId) ?? null;
 
   const openModal = (asPrimary = false) => {
     setIsPrimaryFlow(asPrimary);
@@ -35,6 +47,35 @@ export default function DashboardPage() {
     setModalOpen(false);
     setModalStep("choose");
     setIsPrimaryFlow(false);
+  };
+
+  const handleSetPrimary = (id: string, title: string) => {
+    setPrimary.mutate(id, {
+      onSuccess: () => toast.success(`"${title}" is now your primary resume.`),
+      onError: () => toast.error("Couldn't set primary resume."),
+    });
+  };
+
+  const handleConfirmDelete = () => {
+    if (!pendingDelete) return;
+    const title =
+      pendingDelete.title || pendingDelete.name || "Untitled Resume";
+    deleteResume.mutate(pendingDelete.id, {
+      onSuccess: ({ newPrimaryId }) => {
+        setPendingDeleteId(null);
+        if (newPrimaryId) {
+          const promoted = resumes.find((r) => r.id === newPrimaryId);
+          toast.success(
+            promoted
+              ? `Deleted "${title}". "${promoted.title || promoted.name || "Untitled Resume"}" is now your primary.`
+              : `Deleted "${title}". A new primary was assigned.`,
+          );
+        } else {
+          toast.success(`Deleted "${title}".`);
+        }
+      },
+      onError: () => toast.error("Couldn't delete this resume."),
+    });
   };
 
   return (
@@ -104,43 +145,80 @@ export default function DashboardPage() {
                 </button>
               </div>
             )}
-            
-            {resumes.map((resume) => (
-              <button
-                key={resume.id}
-                onClick={() => router.push(`/resume/${resume.id}/edit`)}
-                className="group relative flex aspect-square flex-col justify-between rounded-xl border border-border bg-white p-6 text-left shadow-sm transition-all hover:-translate-y-1 hover:border-primary hover:shadow-md"
-              >
-                <div>
-                  <div className="flex items-start justify-between">
-                    <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-surface text-stone-dark transition-colors group-hover:bg-primary/10 group-hover:text-primary">
-                      <FileText size={24} />
+
+            {resumes.map((resume) => {
+              const cardTitle =
+                resume.title || resume.name || "Untitled Resume";
+              const goto = () => router.push(`/resume/${resume.id}/edit`);
+              return (
+                <div
+                  key={resume.id}
+                  role="button"
+                  tabIndex={0}
+                  onClick={goto}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      goto();
+                    }
+                  }}
+                  className="group relative flex aspect-square cursor-pointer flex-col justify-between rounded-xl border border-border bg-white p-6 text-left shadow-sm transition-all hover:-translate-y-1 hover:border-primary hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                >
+                  <div>
+                    <div className="flex items-start justify-between">
+                      <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-surface text-stone-dark transition-colors group-hover:bg-primary/10 group-hover:text-primary">
+                        <FileText size={24} />
+                      </div>
+                      <div className="flex items-center gap-1">
+                        {resume.isPrimaryResume && (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-primary">
+                            <Star size={10} fill="currentColor" />
+                            Primary
+                          </span>
+                        )}
+                        <CardMenu
+                          ariaLabel={`Actions for ${cardTitle}`}
+                          items={[
+                            ...(!resume.isPrimaryResume
+                              ? [
+                                  {
+                                    label: "Set as primary",
+                                    icon: <Star size={14} />,
+                                    onSelect: () =>
+                                      handleSetPrimary(resume.id, cardTitle),
+                                    disabled: setPrimary.isPending,
+                                  },
+                                ]
+                              : []),
+                            {
+                              label: "Delete",
+                              icon: <Trash2 size={14} />,
+                              destructive: true,
+                              onSelect: () => setPendingDeleteId(resume.id),
+                            },
+                          ]}
+                        />
+                      </div>
                     </div>
-                    {resume.isPrimaryResume && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-primary">
-                        <Star size={10} fill="currentColor" />
-                        Primary
-                      </span>
+                    <h3 className="mt-6 text-lg font-semibold leading-tight text-foreground line-clamp-2">
+                      {cardTitle}
+                    </h3>
+                    {!resume.isPrimaryResume && (resume.company || resume.jobTitle) && (
+                      <div className="mt-2 flex items-center gap-1.5 text-xs text-muted line-clamp-1">
+                        <Sparkles size={11} className="shrink-0 text-accent-gold" />
+                        <span className="truncate">
+                          Tailored for {[resume.company, resume.jobTitle].filter(Boolean).join(" · ")}
+                        </span>
+                      </div>
                     )}
                   </div>
-                  <h3 className="mt-6 text-lg font-semibold leading-tight text-foreground line-clamp-2">
-                    {resume.title || resume.name || "Untitled Resume"}
-                  </h3>
-                  {!resume.isPrimaryResume && (resume.company || resume.jobTitle) && (
-                    <div className="mt-2 flex items-center gap-1.5 text-xs text-muted line-clamp-1">
-                      <Sparkles size={11} className="shrink-0 text-accent-gold" />
-                      <span className="truncate">
-                        Tailored for {[resume.company, resume.jobTitle].filter(Boolean).join(" · ")}
-                      </span>
-                    </div>
-                  )}
+                  <div className="text-xs font-medium text-muted">
+                    Updated {new Date(resume.updatedAt).toLocaleDateString()}
+                  </div>
                 </div>
-                <div className="text-xs font-medium text-muted">
-                  Updated {new Date(resume.updatedAt).toLocaleDateString()}
-                </div>
-              </button>
-            ))}
-            
+              );
+            })}
+
             <button
               onClick={() => openModal(false)}
               className="flex aspect-square flex-col items-center justify-center gap-4 rounded-xl border-2 border-dashed border-border bg-transparent p-6 text-muted transition-all hover:-translate-y-1 hover:border-primary hover:bg-primary/5 hover:text-primary"
@@ -164,6 +242,23 @@ export default function DashboardPage() {
           isPrimary={isPrimaryFlow}
         />
       )}
+
+      <ConfirmDialog
+        open={Boolean(pendingDelete)}
+        title="Delete this resume?"
+        description={
+          pendingDelete?.isPrimaryResume
+            ? `"${pendingDelete.title || pendingDelete.name || "Untitled Resume"}" is your primary resume. Your most recently updated remaining resume will become the new primary.`
+            : `"${pendingDelete?.title || pendingDelete?.name || "Untitled Resume"}" will be permanently removed. This can't be undone.`
+        }
+        confirmLabel="Delete"
+        destructive
+        loading={deleteResume.isPending}
+        onConfirm={handleConfirmDelete}
+        onCancel={() => {
+          if (!deleteResume.isPending) setPendingDeleteId(null);
+        }}
+      />
     </div>
   );
 }
