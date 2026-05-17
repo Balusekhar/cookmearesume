@@ -3,3 +3,9 @@ export const resumeKeys = {
   lists: () => [...resumeKeys.all, "list"] as const,
   detail: (id: string) => [...resumeKeys.all, "detail", id] as const,
 };
+
+export const coverLetterKeys = {
+  all: ["cover-letter"] as const,
+  lists: () => [...coverLetterKeys.all, "list"] as const,
+  detail: (id: string) => [...coverLetterKeys.all, "detail", id] as const,
+};

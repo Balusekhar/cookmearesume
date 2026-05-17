@@ -23,6 +23,8 @@ export function Sidebar() {
   const pathname = usePathname();
   const [collapsed, setCollapsed] = React.useState(false);
 
+  if (/^\/cover-letter\/[^/]+\/edit$/.test(pathname)) return null;
+
   const isActive = (href: string) => {
     return pathname === href || pathname.startsWith(`${href}/`);
   };
