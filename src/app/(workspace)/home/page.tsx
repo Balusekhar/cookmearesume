@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { ArrowRight, FileText, Mail } from "lucide-react";
 import { useMemo } from "react";
-import { subYears } from "date-fns";
+import { startOfYear, endOfYear } from "date-fns";
 
 import { useResumesQuery } from "@/lib/queries/resumes";
 import { useCoverLettersQuery } from "@/lib/queries/cover-letter";
@@ -58,14 +58,13 @@ export default function HomePage() {
       addActivity(cl.updatedAt);
     });
 
-    // Generate full 12-month date range to ensure it displays correctly
+    // Generate calendar year range (Jan 1 to Dec 31 of current year)
     const now = new Date();
-    const start = subYears(now, 1);
-    // Add 1 day to make the range exactly 365 days leading to today
-    start.setDate(start.getDate() + 1);
+    const start = startOfYear(now);
+    const end = endOfYear(now);
 
     const startDateKey = formatDateKey(start)!;
-    const endDateKey = formatDateKey(now)!;
+    const endDateKey = formatDateKey(end)!;
 
     // Ensure start and end boundaries are in the map to anchor the graph range
     if (!(startDateKey in counts)) counts[startDateKey] = 0;
