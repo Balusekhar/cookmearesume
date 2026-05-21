@@ -1,13 +1,23 @@
 "use client"
 
 import * as React from "react"
+import { useRouter } from "next/navigation"
 import { authClient } from "@/lib/auth-client"
 import { cn } from "@/lib/utils"
 
 export function GetStartedButton({  children, className, onClick, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement>) {
+  const router = useRouter();
+  const { data: session } = authClient.useSession();
+
   const handleSignIn = async (e: React.MouseEvent<HTMLButtonElement>) => {
     console.log("handleSignIn");
     if (onClick) onClick(e);
+
+    if (session) {
+      router.push("/dashboard");
+      return;
+    }
+
     await authClient.signIn.social({
       provider: "google",
       callbackURL: `${process.env.NEXT_PUBLIC_BASE_URL}/dashboard`,
