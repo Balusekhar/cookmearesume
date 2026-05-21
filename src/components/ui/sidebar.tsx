@@ -120,6 +120,7 @@ function UserMenu({ collapsed }: { collapsed: boolean }) {
   const router = useRouter();
   const { data: session, isPending } = authClient.useSession();
   const [open, setOpen] = React.useState(false);
+  const [imgError, setImgError] = React.useState(false);
   const [signingOut, setSigningOut] = React.useState(false);
   const containerRef = React.useRef<HTMLDivElement>(null);
 
@@ -198,7 +199,7 @@ function UserMenu({ collapsed }: { collapsed: boolean }) {
         )}
       >
         <span className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary text-xs font-semibold text-primary-foreground">
-          {user.image ? (
+          {user.image && !imgError ? (
             <Image
               src={user.image}
               alt={name}
@@ -206,6 +207,7 @@ function UserMenu({ collapsed }: { collapsed: boolean }) {
               height={32}
               className="h-full w-full object-cover"
               unoptimized
+              onError={() => setImgError(true)}
             />
           ) : (
             initial
