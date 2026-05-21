@@ -233,7 +233,7 @@ export function ResumeEdit({
   const saving = saveMutation.isPending;
   const [saveError, setSaveError] = useState<string | null>(null);
 
-  const handleSave = () => {
+  const saveAndNavigate = (targetHref: string) => {
     if (saving) return;
     if (!controller.resume.title?.trim()) {
       const message = "Add a name to your resume";
@@ -256,7 +256,7 @@ export function ResumeEdit({
       {
         onSuccess: () => {
           toast.success("Resume saved");
-          router.push("/dashboard");
+          router.push(targetHref);
         },
         onError: (err) => {
           console.error("[resume] save failed", err);
@@ -268,13 +268,26 @@ export function ResumeEdit({
     );
   };
 
+  const handleSave = () => {
+    saveAndNavigate("/dashboard");
+  };
+
+  const handleBackClick = (e: React.MouseEvent) => {
+    e.preventDefault();
+    if (saving) return;
+    saveAndNavigate(backHref);
+  };
+
   return (
     <div className="flex h-screen flex-col bg-background text-foreground print:block print:h-auto">
       <header className="z-20 flex shrink-0 items-center gap-3 border-b border-foreground/10 bg-white px-6 py-3 print:hidden">
         <div className="flex flex-1 items-center gap-3">
           <Link
             href={backHref}
-            className="inline-flex items-center gap-1.5 rounded-md px-2 py-1.5 text-sm font-medium text-muted transition-colors hover:bg-surface hover:text-ink"
+            onClick={handleBackClick}
+            className={`inline-flex items-center gap-1.5 rounded-md px-2 py-1.5 text-sm font-medium text-muted transition-colors hover:bg-surface hover:text-ink ${
+              saving ? "pointer-events-none opacity-50" : ""
+            }`}
           >
             <ArrowLeft size={14} />
             Back

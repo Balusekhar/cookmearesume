@@ -122,7 +122,7 @@ export function CoverLetterEdit({
   const saving = saveMutation.isPending;
   const [saveError, setSaveError] = useState<string | null>(null);
 
-  const handleSave = () => {
+  const saveAndNavigate = (targetHref: string) => {
     if (saving) return;
     setSaveError(null);
     const { state } = controller;
@@ -142,7 +142,7 @@ export function CoverLetterEdit({
       {
         onSuccess: () => {
           toast.success("Cover letter saved");
-          router.push("/cover-letter");
+          router.push(targetHref);
         },
         onError: (err) => {
           console.error("[cover-letter] save failed", err);
@@ -154,13 +154,26 @@ export function CoverLetterEdit({
     );
   };
 
+  const handleSave = () => {
+    saveAndNavigate("/cover-letter");
+  };
+
+  const handleBackClick = (e: React.MouseEvent) => {
+    e.preventDefault();
+    if (saving) return;
+    saveAndNavigate(backHref);
+  };
+
   return (
     <div className="flex h-screen flex-col bg-background text-foreground print:block print:h-auto">
       <header className="z-20 flex shrink-0 items-center gap-3 border-b border-foreground/10 bg-white px-6 py-3 print:hidden">
         <div className="flex flex-1 items-center gap-3">
           <Link
             href={backHref}
-            className="inline-flex items-center gap-1.5 rounded-md px-2 py-1.5 text-sm font-medium text-muted transition-colors hover:bg-surface hover:text-ink"
+            onClick={handleBackClick}
+            className={`inline-flex items-center gap-1.5 rounded-md px-2 py-1.5 text-sm font-medium text-muted transition-colors hover:bg-surface hover:text-ink ${
+              saving ? "pointer-events-none opacity-50" : ""
+            }`}
           >
             <ArrowLeft size={14} />
             Back
