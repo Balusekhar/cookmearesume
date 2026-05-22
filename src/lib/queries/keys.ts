@@ -9,3 +9,9 @@ export const coverLetterKeys = {
   lists: () => [...coverLetterKeys.all, "list"] as const,
   detail: (id: string) => [...coverLetterKeys.all, "detail", id] as const,
 };
+
+export const interviewKeys = {
+  all: ["interview"] as const,
+  lists: () => [...interviewKeys.all, "list"] as const,
+  detail: (id: string) => [...interviewKeys.all, "detail", id] as const,
+};
