@@ -1,14 +1,10 @@
 "use client";
 
-import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, CheckCircle2, Sparkles, Trash2, XCircle } from "lucide-react";
-import { toast } from "sonner";
+import { ArrowLeft, CheckCircle2, XCircle } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { useDeleteInterviewMutation } from "@/lib/queries/interview";
 import type { InterviewRecord } from "@/types/interview";
 import { cn } from "@/lib/utils";
 
@@ -31,8 +27,6 @@ function scoreBandClasses(score: number | null): string {
 
 export function InterviewFeedbackView({ interview }: Props) {
   const router = useRouter();
-  const deleteInterview = useDeleteInterviewMutation();
-  const [confirmOpen, setConfirmOpen] = useState(false);
 
   const sortedQuestions = [...interview.questions].sort(
     (a, b) => a.orderIndex - b.orderIndex,
@@ -44,16 +38,6 @@ export function InterviewFeedbackView({ interview }: Props) {
   if (interview.durationMinutes) meta.push(`${interview.durationMinutes} min`);
   if (interview.questionCount)
     meta.push(`${interview.questionCount} questions`);
-
-  const handleConfirmDelete = () => {
-    deleteInterview.mutate(interview.id, {
-      onSuccess: () => {
-        toast.success("Interview deleted.");
-        router.push("/interview");
-      },
-      onError: () => toast.error("Couldn't delete this interview."),
-    });
-  };
 
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
@@ -194,39 +178,18 @@ export function InterviewFeedbackView({ interview }: Props) {
           })}
         </section>
 
-        <section className="flex flex-wrap items-center justify-between gap-3 border-t border-foreground/10 pt-6">
-          <button
-            type="button"
-            onClick={() => setConfirmOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-md px-3 py-2 text-sm font-medium text-accent-red transition-colors hover:bg-accent-red/10"
-          >
-            <Trash2 size={14} />
-            Delete this interview
-          </button>
+        <section className="flex justify-end border-t border-foreground/10 pt-6">
           <Button
             type="button"
             onClick={() => router.push("/interview")}
             size="lg"
             className="gap-1.5 bg-primary text-primary-foreground hover:bg-primary/90"
           >
-            <Sparkles size={14} />
-            Start a new interview
+            <ArrowLeft size={14} />
+            Back to interviews
           </Button>
         </section>
       </main>
-
-      <ConfirmDialog
-        open={confirmOpen}
-        title="Delete this interview?"
-        description="This interview and all its questions will be permanently removed. This can't be undone."
-        confirmLabel="Delete"
-        destructive
-        loading={deleteInterview.isPending}
-        onConfirm={handleConfirmDelete}
-        onCancel={() => {
-          if (!deleteInterview.isPending) setConfirmOpen(false);
-        }}
-      />
     </div>
   );
 }

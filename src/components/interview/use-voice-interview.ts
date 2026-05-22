@@ -41,6 +41,10 @@ function getRecognitionCtor(): RecognitionCtor | null {
   return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
 }
 
+function joinTranscript(parts: string[]): string {
+  return parts.filter((p) => p && p.length > 0).join(" ");
+}
+
 export function useVoiceCapture(opts: { lang?: string } = {}) {
   const lang = opts.lang ?? "en-US";
 
@@ -52,7 +56,12 @@ export function useVoiceCapture(opts: { lang?: string } = {}) {
 
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const wantsListenRef = useRef(false);
-  const baselineRef = useRef("");
+  // Text accumulated from PRIOR recognition sessions (committed when a session
+  // ends — e.g. browser-side timeout on pause — before we restart).
+  const committedRef = useRef("");
+  // Final text within the CURRENT recognition session, rebuilt from
+  // ev.results each onresult. Gets folded into committedRef on session end.
+  const sessionFinalRef = useRef("");
   const audioCtxRef = useRef<AudioContext | null>(null);
   const analyserRef = useRef<AnalyserNode | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -88,7 +97,8 @@ export function useVoiceCapture(opts: { lang?: string } = {}) {
   }, [teardownAudio]);
 
   const setTranscript = useCallback((value: string) => {
-    baselineRef.current = value;
+    committedRef.current = value;
+    sessionFinalRef.current = "";
     setTranscriptState(value);
     setInterim("");
   }, []);
@@ -101,8 +111,9 @@ export function useVoiceCapture(opts: { lang?: string } = {}) {
         setError("Voice input isn't supported in this browser. Try Chrome.");
         return;
       }
-      baselineRef.current = initialTranscript;
-      setTranscriptState(initialTranscript);
+      committedRef.current = initialTranscript.trim();
+      sessionFinalRef.current = "";
+      setTranscriptState(committedRef.current);
       setInterim("");
       wantsListenRef.current = true;
 
@@ -112,19 +123,22 @@ export function useVoiceCapture(opts: { lang?: string } = {}) {
       rec.lang = lang;
 
       rec.onresult = (ev) => {
-        let final = baselineRef.current;
+        // Rebuild this session's final text from scratch on every event.
+        // ev.results holds ALL results (final + interim) for the current
+        // session, so we must NOT append to a prior session-final value.
+        let sessionFinal = "";
         let interimText = "";
         for (let i = 0; i < ev.results.length; i++) {
           const res = ev.results[i];
           const txt = res[0]?.transcript ?? "";
           if (res.isFinal) {
-            final = (final ? final + " " : "") + txt.trim();
+            sessionFinal = joinTranscript([sessionFinal, txt.trim()]);
           } else {
             interimText += txt;
           }
         }
-        baselineRef.current = final;
-        setTranscriptState(final);
+        sessionFinalRef.current = sessionFinal;
+        setTranscriptState(joinTranscript([committedRef.current, sessionFinal]));
         setInterim(interimText);
       };
       rec.onerror = (ev) => {
@@ -134,6 +148,16 @@ export function useVoiceCapture(opts: { lang?: string } = {}) {
         }
       };
       rec.onend = () => {
+        // Browser ended the session (usually a pause). Fold what we have
+        // into committed before either restarting or fully stopping, so the
+        // next session starts with a fresh ev.results buffer.
+        if (sessionFinalRef.current) {
+          committedRef.current = joinTranscript([
+            committedRef.current,
+            sessionFinalRef.current,
+          ]);
+          sessionFinalRef.current = "";
+        }
         if (recognitionRef.current === rec && wantsListenRef.current) {
           try {
             rec.start();
@@ -205,48 +229,4 @@ export function useVoiceCapture(opts: { lang?: string } = {}) {
     stop,
     setTranscript,
   };
-}
-
-export function useTts(
-  text: string,
-  { muted, autoplay = true }: { muted: boolean; autoplay?: boolean },
-) {
-  const [isSpeaking, setIsSpeaking] = useState(false);
-
-  const cancelExternal = useCallback(() => {
-    if (typeof window !== "undefined" && "speechSynthesis" in window) {
-      window.speechSynthesis.cancel();
-    }
-  }, []);
-
-  const speak = useCallback(() => {
-    if (typeof window === "undefined") return;
-    if (!("speechSynthesis" in window)) return;
-    if (!text.trim()) return;
-    window.speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text);
-    u.rate = 1;
-    u.pitch = 1;
-    u.lang = "en-US";
-    u.onstart = () => setIsSpeaking(true);
-    u.onend = () => setIsSpeaking(false);
-    u.onerror = () => setIsSpeaking(false);
-    window.speechSynthesis.speak(u);
-  }, [text]);
-
-  const cancel = useCallback(() => {
-    cancelExternal();
-    setIsSpeaking(false);
-  }, [cancelExternal]);
-
-  useEffect(() => {
-    if (autoplay && !muted) {
-      speak();
-    } else {
-      cancelExternal();
-    }
-    return cancelExternal;
-  }, [text, muted, autoplay, speak, cancelExternal]);
-
-  return { isSpeaking, speak, cancel };
 }
