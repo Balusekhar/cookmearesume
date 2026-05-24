@@ -8,7 +8,7 @@ export function HeroSection() {
   return (
     <section
       id="hero"
-      className="relative flex flex-1 flex-col overflow-hidden bg-primary-dark py-20 lg:py-32"
+      className="relative flex min-h-[calc(100svh-var(--navbar-height))] flex-1 flex-col justify-center overflow-hidden bg-primary-dark py-20 lg:py-32"
     >
       {/* Grid Pattern with theme-based opacity */}
       <div
