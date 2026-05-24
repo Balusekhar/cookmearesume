@@ -1,42 +1,56 @@
-"use client"
+"use client";
 
-import * as React from "react"
-import { useRouter } from "next/navigation"
-import { authClient } from "@/lib/auth-client"
-import { cn } from "@/lib/utils"
+import * as React from "react";
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { authClient } from "@/lib/auth-client";
+import { Button } from "@/components/ui/button";
 
-export function GetStartedButton({  children, className, onClick, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement>) {
+export function GetStartedButton({
+  children,
+  className,
+  onClick,
+  ...props
+}: React.ButtonHTMLAttributes<HTMLButtonElement>) {
   const router = useRouter();
-  const { data: session } = authClient.useSession();
+  const { data: session, isPending } = authClient.useSession();
+  const [loading, setLoading] = useState(false);
 
   const handleSignIn = async (e: React.MouseEvent<HTMLButtonElement>) => {
-    console.log("handleSignIn");
-    if (onClick) onClick(e);
+    if (loading) return;
+    setLoading(true);
+
+    if (onClick) {
+      onClick(e);
+    }
 
     if (session) {
       router.push("/dashboard");
       return;
     }
 
-    await authClient.signIn.social({
-      provider: "google",
-      callbackURL: `${process.env.NEXT_PUBLIC_BASE_URL}/dashboard`,
-    });
+    try {
+      await authClient.signIn.social({
+        provider: "google",
+        callbackURL: `${process.env.NEXT_PUBLIC_BASE_URL}/dashboard`,
+      });
+    } catch (error) {
+      console.error("Authentication redirection failed:", error);
+      setLoading(false);
+    }
   };
 
+  // Typecast button props safely for Button component integration
+  const buttonProps = props as React.ComponentPropsWithoutRef<typeof Button>;
+
   return (
-    <button 
-      onClick={handleSignIn} 
-      className={cn(
-        "inline-flex h-10 items-center justify-center gap-2 whitespace-nowrap px-4 text-sm font-medium",
-        "border border-primary-dark bg-primary text-white",
-        "shadow-[inset_0px_-2px_0px_rgba(255,255,255,0.25),inset_0px_2px_0px_rgba(255,255,255,0.25)]",
-        "transition-all hover:brightness-110 lg:px-6",
-        className
-      )} 
-      {...props}
+    <Button
+      onClick={handleSignIn}
+      loading={loading || isPending}
+      className={className}
+      {...buttonProps}
     >
       {children || "Start Cooking"}
-    </button>
-  )
+    </Button>
+  );
 }

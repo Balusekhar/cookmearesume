@@ -311,7 +311,8 @@ function JDView({
         </div>
         <Button
           onClick={onSubmit}
-          disabled={disabled || submitting}
+          disabled={disabled}
+          loading={submitting}
           size="sm"
           className="gap-1.5 bg-primary text-primary-foreground hover:bg-primary/90"
         >
@@ -501,7 +502,8 @@ function KeywordsView({
           </span>
           <Button
             onClick={onSubmit}
-            disabled={disabled || submitting}
+            disabled={disabled}
+            loading={submitting}
             size="sm"
             className="gap-1.5 bg-primary text-primary-foreground hover:bg-primary/90"
           >

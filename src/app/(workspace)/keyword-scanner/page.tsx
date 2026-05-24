@@ -157,7 +157,8 @@ export default function KeywordScannerPage() {
             </div>
             <Button
               onClick={handleGenerate}
-              disabled={!canSubmit || submitting}
+              disabled={!canSubmit}
+              loading={submitting}
               size="sm"
               className="gap-1.5 bg-primary text-primary-foreground hover:bg-primary/90"
             >

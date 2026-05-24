@@ -326,7 +326,7 @@ export function ResumeEdit({
           <Button
             onClick={handleSave}
             size="sm"
-            disabled={saving}
+            loading={saving}
             className="gap-1.5 bg-primary text-primary-foreground hover:bg-primary-hover"
           >
             {saving ? (

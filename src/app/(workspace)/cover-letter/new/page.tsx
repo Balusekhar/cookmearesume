@@ -302,6 +302,7 @@ export default function NewCoverLetterPage() {
                 type="button"
                 onClick={handleGenerate}
                 disabled={!canSubmit || noResumes}
+                loading={submitting}
                 size="sm"
                 className="gap-1.5 bg-primary text-primary-foreground hover:bg-primary/90"
               >

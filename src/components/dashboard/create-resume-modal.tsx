@@ -327,13 +327,10 @@ function ScratchStep({ onComplete }: { onComplete: () => void }) {
       <div className="mt-6 flex items-center justify-end">
         <Button
           onClick={handleParse}
-          disabled={!file || parsing}
+          disabled={!file}
+          loading={parsing}
           size="sm"
-          className={cn(
-            "gap-1.5 bg-primary text-primary-foreground hover:bg-primary-hover",
-            parsing &&
-              "animate-parsing disabled:opacity-100 disabled:pointer-events-auto disabled:cursor-wait",
-          )}
+          className="gap-1.5 bg-primary text-primary-foreground hover:bg-primary-hover"
         >
           {parsing ? (
             <>

@@ -224,6 +224,7 @@ export function StartInterviewDialog({ open, onClose }: Props) {
               type="button"
               onClick={handleStart}
               disabled={!canSubmit}
+              loading={submitting}
               size="default"
               className="gap-1.5 bg-primary text-primary-foreground hover:bg-primary/90"
             >
