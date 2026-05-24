@@ -7,8 +7,8 @@ import {
   Mail,
   Mic,
   ScanSearch,
+  SlidersHorizontal,
   Sparkles,
-  WandSparkles,
 } from "lucide-react";
 import { motion } from "framer-motion";
 
@@ -55,10 +55,10 @@ const FEATURES: Feature[] = [
     body: "Track every role, every draft, every interview in one place.",
   },
   {
-    icon: WandSparkles,
+    icon: SlidersHorizontal,
     tile: "bg-accent-gold",
-    title: "Smart Templates",
-    body: "Recruiter-tested templates that survive PDF parsers and human eyes.",
+    title: "Customizable Templates",
+    body: "Change fonts, font sizes, margins, and spacing, make your resume look exactly the way you want.",
   },
 ];
 

@@ -2,6 +2,8 @@
 
 import { Check, Play, ChefHat } from "lucide-react";
 import { motion } from "framer-motion";
+
+import { GetStartedButton } from "@/components/getStartedButton";
 import { cn } from "@/lib/utils";
 
 export function HeroSection() {
@@ -111,17 +113,16 @@ export function HeroSection() {
                 Watch Video
                  <Play className="size-4" />
               </a>
-              <a
-                href="/download"
+              <GetStartedButton
                 className={cn(
-                  "inline-flex h-12 items-center justify-center gap-2 whitespace-nowrap rounded-lg px-6 text-sm font-medium",
+                  "h-12 gap-2 rounded-lg px-6",
                   "border border-white/40 bg-white text-primary-dark shadow-lg",
-                  "transition-all duration-200 hover:bg-surface hover:scale-[1.02] active:scale-[0.98]"
+                  "hover:bg-surface hover:scale-[1.02]"
                 )}
               >
                 Start Cooking
                  <ChefHat className="size-4" />
-              </a>
+              </GetStartedButton>
             </div>
           </motion.div>
 
