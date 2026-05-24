@@ -3,22 +3,14 @@
 import { motion } from "framer-motion";
 import { TriangleAlert } from "lucide-react";
 
+import { SectionBadge } from "@/components/ui/section-badge";
+import { SectionDivider } from "@/components/ui/section-divider";
+
 export function ProblemSection() {
   return (
     <section id="problem" className="relative bg-background pt-20 lg:pt-28">
       <div className="mx-auto w-full max-w-6xl px-6">
-        <motion.div
-          initial={{ opacity: 0, y: -10 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.4 }}
-          transition={{ duration: 0.4 }}
-          className="mx-auto flex w-fit items-center gap-2 rounded-md border border-border bg-surface px-3 py-1"
-        >
-          <TriangleAlert size={14} className="text-foreground" />
-          <span className="text-xs font-medium text-foreground">
-            The Problem
-          </span>
-        </motion.div>
+        <SectionBadge icon={TriangleAlert}>The Problem</SectionBadge>
 
         <motion.h2
           initial={{ opacity: 0, y: 15 }}
@@ -64,11 +56,8 @@ export function ProblemSection() {
         </div>
       </div>
 
-      <div className="mt-24 border-y border-border">
-        <div
-          aria-hidden="true"
-          className="h-8 bg-[repeating-linear-gradient(135deg,var(--color-border)_0,var(--color-border)_1px,transparent_1px,transparent_10px)]"
-        />
+      <div className="mt-24">
+        <SectionDivider />
       </div>
     </section>
   );

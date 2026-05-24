@@ -10,7 +10,8 @@
       "Bash(echo \"---exit: $?\")",
       "Bash(echo \"exit: $?\")",
       "Bash(npm install *)",
-      "Bash(echo \"exit=$?\")"
+      "Bash(echo \"exit=$?\")",
+      "Bash(npm run *)"
     ],
     "additionalDirectories": [
       "/Users/balus/Downloads/cookmearesume/src/app/resume/[id]"
