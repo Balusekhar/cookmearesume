@@ -45,7 +45,7 @@ export function Footer() {
               CookMyJob
             </Link>
             <p className="mt-3 max-w-xs text-sm leading-relaxed text-muted">
-              The workspace for your job hunt.
+              The Workspace for your job hunt.
             </p>
           </div>
 

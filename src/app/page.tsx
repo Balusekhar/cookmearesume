@@ -1,3 +1,4 @@
+import { FaqSection } from "@/components/ui/faqSection";
 import { FeaturesSection } from "@/components/ui/featuresSection";
 import { FinalCtaSection } from "@/components/ui/finalCta";
 import { FixSection } from "@/components/ui/fixSection";
@@ -5,6 +6,7 @@ import { Footer } from "@/components/ui/footer";
 import { Header } from "@/components/ui/header";
 import { HeroSection } from "@/components/ui/heroSection";
 import { HowItWorksSection } from "@/components/ui/howItWorksSection";
+import { PricingSection } from "@/components/ui/pricingSection";
 import { ProblemSection } from "@/components/ui/problemSection";
 import { SectionDivider } from "@/components/ui/section-divider";
 
@@ -20,6 +22,10 @@ export function Landing() {
         <FeaturesSection />
         <SectionDivider />
         <HowItWorksSection />
+        <SectionDivider />
+        <PricingSection />
+        <SectionDivider />
+        <FaqSection />
         <FinalCtaSection />
       </main>
       <Footer />

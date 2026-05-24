@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Play } from "lucide-react";
+import { Check, Play, ChefHat } from "lucide-react";
 import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 
@@ -100,6 +100,17 @@ export function HeroSection() {
             className="mt-10 flex flex-col items-center gap-6"
           >
             <div className="flex flex-row flex-wrap justify-center gap-4">
+                            <a
+                href="/compare"
+                className={cn(
+                  "inline-flex h-12 items-center justify-center gap-2 whitespace-nowrap rounded-lg px-6 text-sm font-medium",
+                  "border border-white/25 bg-white/10 text-white backdrop-blur-sm shadow-lg",
+                  "transition-all duration-200 hover:bg-white/20 hover:border-white/40 hover:scale-[1.02] active:scale-[0.98]"
+                )}
+              >
+                Watch Video
+                 <Play className="size-4" />
+              </a>
               <a
                 href="/download"
                 className={cn(
@@ -108,18 +119,8 @@ export function HeroSection() {
                   "transition-all duration-200 hover:bg-surface hover:scale-[1.02] active:scale-[0.98]"
                 )}
               >
-                Watch Video
-                <Play className="size-4 fill-current" />
-              </a>
-              <a
-                href="/compare"
-                className={cn(
-                  "inline-flex h-12 items-center justify-center gap-2 whitespace-nowrap rounded-lg px-6 text-sm font-medium",
-                  "border border-white/25 bg-white/10 text-white backdrop-blur-sm shadow-lg",
-                  "transition-all duration-200 hover:bg-white/20 hover:border-white/40 hover:scale-[1.02] active:scale-[0.98]"
-                )}
-              >
                 Start Cooking
+                 <ChefHat className="size-4" />
               </a>
             </div>
           </motion.div>
