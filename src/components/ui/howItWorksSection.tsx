@@ -21,7 +21,7 @@ const STEPS: Step[] = [
   },
   {
     number: "02",
-    title: "AI extracts the keywords that matter",
+    title: "AI extracts the keywords",
     body: "A keyword-extractor agent reads the JD and pulls the skills, tools, and signals recruiters score on.",
     illustration: <ExtractKeywordsIllustration />,
   },
@@ -33,7 +33,7 @@ const STEPS: Step[] = [
   },
   {
     number: "04",
-    title: "We generate an ATS-ready resume",
+    title: "ATS-ready resume",
     body: "Flagship LLMs draft a resume tuned to the JD, formatted to pass parsers and impress humans.",
     illustration: <GenerateResumeIllustration />,
   },

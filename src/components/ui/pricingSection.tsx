@@ -4,7 +4,6 @@ import { Check, CreditCard } from "lucide-react";
 import { motion } from "framer-motion";
 
 import { SectionBadge } from "@/components/ui/section-badge";
-import { GetStartedButton } from "@/components/getStartedButton";
 import { cn } from "@/lib/utils";
 
 type Tier = {
@@ -14,7 +13,6 @@ type Tier = {
   priceSuffix: string;
   priceNote?: string;
   features: string[];
-  cta: { label: string; href?: string; getStarted?: boolean };
   highlighted?: boolean;
 };
 
@@ -30,7 +28,21 @@ const TIERS: Tier[] = [
       "Basic ATS keyword scan",
       "Community support",
     ],
-    cta: { label: "Get started free", getStarted: true },
+  },
+    {
+    name: "3 Months",
+    tagline: "Best value.",
+    price: "$49",
+    priceSuffix: "total",
+    priceNote: "$16/mo · Save 16%",
+    features: [
+      "Everything in 1 Month",
+      "Priority AI processing",
+      "Resume template library",
+      "Application analytics",
+      "Priority support",
+    ],
+    highlighted: true,
   },
   {
     name: "1 Month",
@@ -45,24 +57,7 @@ const TIERS: Tier[] = [
       "ATS keyword scanner",
       "Email support",
     ],
-    cta: { label: "Start 1-month plan", href: "#" },
-  },
-  {
-    name: "3 Months",
-    tagline: "Best value.",
-    price: "$49",
-    priceSuffix: "total",
-    priceNote: "$16/mo · Save 16%",
-    features: [
-      "Everything in 1 Month",
-      "Priority AI processing",
-      "Resume template library",
-      "Application analytics",
-      "Priority support",
-    ],
-    cta: { label: "Start 3-month plan", href: "#" },
-    highlighted: true,
-  },
+  }
 ];
 
 export function PricingSection() {
@@ -176,26 +171,6 @@ function TierCard({ tier, delay }: { tier: Tier; delay: number }) {
           </li>
         ))}
       </ul>
-
-      <div className="mt-8">
-        {tier.cta.getStarted ? (
-          <GetStartedButton className="w-full">
-            {tier.cta.label}
-          </GetStartedButton>
-        ) : (
-          <a
-            href={tier.cta.href}
-            className={cn(
-              "inline-flex h-11 w-full items-center justify-center rounded-md text-sm font-medium transition-all duration-200 active:scale-[0.98]",
-              dark
-                ? "bg-white text-stone-dark hover:bg-surface"
-                : "border border-border bg-primary text-white hover:bg-surface",
-            )}
-          >
-            {tier.cta.label}
-          </a>
-        )}
-      </div>
     </motion.div>
   );
 }
