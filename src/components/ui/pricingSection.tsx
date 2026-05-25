@@ -30,13 +30,13 @@ const TIERS: Tier[] = [
     ],
   },
     {
-    name: "3 Months",
+    name: "Chef's Special",
     tagline: "Best value.",
     price: "$49",
     priceSuffix: "total",
     priceNote: "$16/mo · Save 16%",
     features: [
-      "Everything in 1 Month",
+      "Everything in Starter",
       "Priority AI processing",
       "Resume template library",
       "Application analytics",
@@ -45,7 +45,7 @@ const TIERS: Tier[] = [
     highlighted: true,
   },
   {
-    name: "1 Month",
+    name: "Starter",
     tagline: "Active job hunt.",
     price: "$19",
     priceSuffix: "/ month",

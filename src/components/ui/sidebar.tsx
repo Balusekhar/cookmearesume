@@ -6,6 +6,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   ChevronsUpDown,
+  CreditCard,
   FileText,
   Home,
   LogOut,
@@ -16,8 +17,14 @@ import {
   ScanSearch,
   Settings,
 } from "lucide-react";
+import { toast } from "sonner";
 
 import { authClient } from "@/lib/auth-client";
+import {
+  useBillingPortalMutation,
+  useSubscriptionListQuery,
+} from "@/lib/queries/subscription";
+import { SidebarPlanFooter } from "@/components/ui/sidebar-plan-footer";
 import { cn } from "@/lib/utils";
 
 type SidebarItem = {
@@ -113,6 +120,8 @@ export function Sidebar() {
         </ul>
       </nav>
 
+      {!collapsed && <SidebarPlanFooter />}
+
       <UserMenu collapsed={collapsed} />
     </aside>
   );
@@ -120,11 +129,23 @@ export function Sidebar() {
 
 function UserMenu({ collapsed }: { collapsed: boolean }) {
   const router = useRouter();
+  const pathname = usePathname();
   const { data: session, isPending } = authClient.useSession();
+  const { data: subscriptions } = useSubscriptionListQuery();
+  const billingPortal = useBillingPortalMutation();
   const [open, setOpen] = React.useState(false);
   const [imgError, setImgError] = React.useState(false);
   const [signingOut, setSigningOut] = React.useState(false);
   const containerRef = React.useRef<HTMLDivElement>(null);
+
+  const hasSubscriptionRecord = (subscriptions?.length ?? 0) > 0;
+
+  const handleManageBilling = () => {
+    billingPortal.mutate(
+      { returnUrl: `${window.location.origin}${pathname}` },
+      { onError: () => toast.error("Couldn't open billing portal.") },
+    );
+  };
 
   React.useEffect(() => {
     if (!open) return;
@@ -247,6 +268,18 @@ function UserMenu({ collapsed }: { collapsed: boolean }) {
             <Settings size={14} className="text-muted" />
             Settings
           </Link>
+          {hasSubscriptionRecord && (
+            <button
+              type="button"
+              role="menuitem"
+              onClick={handleManageBilling}
+              disabled={billingPortal.isPending}
+              className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-foreground transition-colors hover:bg-surface disabled:opacity-60"
+            >
+              <CreditCard size={14} className="text-muted" />
+              {billingPortal.isPending ? "Opening…" : "Manage billing"}
+            </button>
+          )}
           <button
             type="button"
             role="menuitem"

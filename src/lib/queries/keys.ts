@@ -15,3 +15,8 @@ export const interviewKeys = {
   lists: () => [...interviewKeys.all, "list"] as const,
   detail: (id: string) => [...interviewKeys.all, "detail", id] as const,
 };
+
+export const subscriptionKeys = {
+  all: ["subscription"] as const,
+  list: () => [...subscriptionKeys.all, "list"] as const,
+};
