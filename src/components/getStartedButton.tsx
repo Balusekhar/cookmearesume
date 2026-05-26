@@ -25,14 +25,14 @@ export function GetStartedButton({
     }
 
     if (session) {
-      router.push("/dashboard");
+      router.push("/resumes");
       return;
     }
 
     try {
       await authClient.signIn.social({
         provider: "google",
-        callbackURL: `${process.env.NEXT_PUBLIC_BASE_URL}/dashboard`,
+        callbackURL: `${process.env.NEXT_PUBLIC_BASE_URL}/resumes`,
       });
     } catch (error) {
       console.error("Authentication redirection failed:", error);

@@ -6,7 +6,7 @@ const COLUMNS: Column[] = [
   {
     heading: "Product",
     links: [
-      { label: "Resume Tailor", href: "/dashboard" },
+      { label: "Resume Tailor", href: "/resumes" },
       { label: "Cover Letter", href: "/cover-letter" },
       { label: "AI Interview", href: "/interview" },
       { label: "Keyword Scanner", href: "/keyword-scanner" },

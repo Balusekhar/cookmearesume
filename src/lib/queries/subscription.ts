@@ -50,7 +50,7 @@ export function useActiveSubscription() {
 export function useUpgradeSubscriptionMutation() {
   return useMutation({
     mutationFn: async ({ plan }: { plan: SubscriptionPlan }) => {
-      const returnUrl = `${window.location.origin}/dashboard`;
+      const returnUrl = `${window.location.origin}/resumes`;
       const { error } = await authClient.subscription.upgrade({
         plan,
         successUrl: returnUrl,

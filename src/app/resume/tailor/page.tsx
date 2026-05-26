@@ -157,7 +157,7 @@ export default function TailorResumePage() {
       <ResumeEdit
         initialResume={tailored.resume}
         highlights={tailored.highlights}
-        backHref="/dashboard"
+        backHref="/resumes"
       />
     );
   }
@@ -167,7 +167,7 @@ export default function TailorResumePage() {
       <header className="z-10 flex shrink-0 items-center justify-between gap-3 border-b border-foreground/10 bg-white px-6 py-3">
         <div className="flex items-center gap-3">
           <Link
-            href="/dashboard"
+            href="/resumes"
             className="inline-flex items-center gap-1.5 rounded-md px-2 py-1.5 text-sm font-medium text-muted transition-colors hover:bg-surface hover:text-ink"
           >
             <ArrowLeft size={14} />

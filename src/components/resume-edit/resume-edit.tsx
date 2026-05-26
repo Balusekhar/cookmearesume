@@ -225,7 +225,7 @@ type Props = {
 export function ResumeEdit({
   initialResume,
   highlights,
-  backHref = "/dashboard",
+  backHref = "/resumes",
 }: Props) {
   const controller = useResume(initialResume);
   const router = useRouter();
@@ -269,7 +269,7 @@ export function ResumeEdit({
   };
 
   const handleSave = () => {
-    saveAndNavigate("/dashboard");
+    saveAndNavigate("/resumes");
   };
 
   const handleBackClick = (e: React.MouseEvent) => {

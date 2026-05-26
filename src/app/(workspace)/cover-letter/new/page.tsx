@@ -165,7 +165,7 @@ export default function NewCoverLetterPage() {
                 <div className="rounded-md border border-foreground/10 bg-surface px-3 py-2 text-sm text-muted">
                   You don&apos;t have any resumes yet.{" "}
                   <Link
-                    href="/dashboard"
+                    href="/resumes"
                     className="font-medium text-primary underline-offset-2 hover:underline"
                   >
                     Create one first

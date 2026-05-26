@@ -96,7 +96,7 @@ export default function HomePage() {
 
         <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
           <Link
-            href="/dashboard"
+            href="/resumes"
             className="group flex flex-col justify-between rounded-xl border border-border bg-white p-6 shadow-sm transition-all hover:-translate-y-1 hover:border-primary hover:shadow-md"
           >
             <div>

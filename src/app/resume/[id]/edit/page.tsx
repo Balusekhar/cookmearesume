@@ -12,7 +12,7 @@ export default function ResumeEditByIdPage() {
   const { data: resume, isError } = useResumeQuery(id);
 
   useEffect(() => {
-    if (isError) router.replace("/dashboard");
+    if (isError) router.replace("/resumes");
   }, [isError, router]);
 
   if (!resume) {

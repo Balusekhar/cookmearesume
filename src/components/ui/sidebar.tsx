@@ -35,7 +35,7 @@ type SidebarItem = {
 
 const ITEMS: SidebarItem[] = [
   { label: "Home", href: "/home", icon: Home },
-  { label: "Resumes", href: "/dashboard", icon: FileText },
+  { label: "Resumes", href: "/resumes", icon: FileText },
   { label: "Cover letter", href: "/cover-letter", icon: Mail },
   { label: "Interviews", href: "/interview", icon: Mic },
   { label: "Keyword scanner", href: "/keyword-scanner", icon: ScanSearch },
