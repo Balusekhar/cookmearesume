@@ -5,6 +5,7 @@ import { statsKeys } from "@/lib/queries/keys";
 
 export type UsageStats = {
   resumes: number;
+  tailoredResumes: number;
   coverLetters: number;
   interviews: number;
 };

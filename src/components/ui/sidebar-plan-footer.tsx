@@ -45,7 +45,7 @@ export function SidebarPlanFooter() {
   }
 
   const total = stats
-    ? stats.resumes + stats.coverLetters + stats.interviews
+    ? stats.tailoredResumes + stats.coverLetters + stats.interviews
     : null;
   const percent =
     total === null ? 0 : Math.min(100, (total / FREE_PLAN_LIMIT) * 100);
