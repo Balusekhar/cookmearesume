@@ -14,7 +14,6 @@ import {
   Mic,
   PanelLeft,
   PanelLeftClose,
-  ScanSearch,
   Settings,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -38,7 +37,6 @@ const ITEMS: SidebarItem[] = [
   { label: "Resumes", href: "/resumes", icon: FileText },
   { label: "Cover letter", href: "/cover-letter", icon: Mail },
   { label: "Interviews", href: "/interview", icon: Mic },
-  { label: "Keyword scanner", href: "/keyword-scanner", icon: ScanSearch },
 ];
 
 export function Sidebar() {
