@@ -24,3 +24,8 @@ export const subscriptionKeys = {
 export const statsKeys = {
   all: ["stats"] as const,
 };
+
+export const sessionsKeys = {
+  all: ["sessions"] as const,
+  list: () => [...sessionsKeys.all, "list"] as const,
+};

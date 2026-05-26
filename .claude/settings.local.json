@@ -12,7 +12,8 @@
       "Bash(npm install *)",
       "Bash(echo \"exit=$?\")",
       "Bash(npm run *)",
-      "Bash(grep -rn '\"/dashboard\"\\\\|`/dashboard\\\\|/dashboard[\"` ]' /Users/balus/Downloads/cookmearesume/src)"
+      "Bash(grep -rn '\"/dashboard\"\\\\|`/dashboard\\\\|/dashboard[\"` ]' /Users/balus/Downloads/cookmearesume/src)",
+      "Bash(echo \"exit:$?\")"
     ],
     "additionalDirectories": [
       "/Users/balus/Downloads/cookmearesume/src/app/resume/[id]"
